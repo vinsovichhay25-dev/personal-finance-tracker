@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <title>FinanceTracker</title>
+        <link rel="stylesheet" href="../static/style.css"/>
+    </head>
+    <body>
+        <div class="app-container">
+            
+            <aside class="sidebar">
+                <div class="brand">
+                    <h2>Dashboard</h2>
+                    <p>ITC FinanceTech</p>
+                </div>
+
+                <nav class="nav-menu">
+                    <a href="#" class="nav-item active">Dashboard</a>
+                    <a href="#" class="nav-item">Transactions</a>
+                    <a href="#" class="nav-item">Budgets</a>
+                    <a href="#" class="nav-item">Reports</a>
+                    <a href="#" class="nav-item">Backup</a>
+                </nav>
+
+            </aside>
+
+            <main class="main-content">
+
+                <header class="top-header">
+                    <h1>Welcome Back, User</h1>
+                    <button type="button">+ Add Transaction</button>
+                </header>
+                
+                <section class="kpi-grid">
+
+                    <div class="kpi-card">
+                        <p class="kpi-label">Total Income</p>
+                        <h3 class="kpi-value green">$4,500.00</h3>
+                        <p class="kpi-sub">៛18,000,000</p>
+                    </div>
+
+                    <div class="kpi-card">
+                        <p class="kpi-label">Total Expenses</p>
+                        <h3 class="kpi-value red">$1,850.00</h3>
+                        <p class="kpi-sub">៛7,400,000</p>
+                    </div>
+                    
+                    <div class="kpi-card highlight">
+                        <p class="kpi-label">Net Balance</p>
+                        <h3 class="kpi-value">$2,650.00</h3>
+                        <p class="kpi-sub">៛10,600,000</p>
+                    </div>
+                
+                    <div class="kpi-card">
+                        <p class="kpi-label">Saving Rate</p>
+                        <h3 class="kpi-value">58.9%</h3>
+                    </div>
+                </section>
+
+                <section class="middle-grid">
+                    <!-- Monthly Budgets Card -->
+                    <div class="card">
+                        <h2 class="card-title">Monthly Budgets</h2>
+
+                        <div class="budget-item">
+                            <div class="budget-info">
+                                <span>Food & Dining</span>
+                                <strong>$300 / $400</strong>
+                            </div>
+
+                            <div class="progress-bar">
+                                <div class="progress-fill orange" style="width: 75%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="budget-item">
+                            <div class="budget-info">
+                                <span>Housing</span>
+                                <strong>$900 / $1000</strong>
+                            </div>
+
+                            <div class="progress-bar">
+                                <div class="progress-fill blue" style="width: 90%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="budget-item">
+                            <div class="budget-info">
+                                <span>Transportation</span>
+                                <strong>$120 / $300</strong>
+                            </div>
+
+                            <div class="progress-bar">
+                                <div class="progress-fill purple" style="width: 40%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Placeholder for Category Spending Chart -->
+                    <div class="card">
+                        <h2 class="card-title">Category Spending</h2>
+                        <p class="kpi-sub">Chart will go here in Lesson 5!</p>
+                    </div>
+                </section>
+
+                <section class="card table-section">
+                    <div class="table-header">
+                        <h2 class="card-title">Recent Transactions</h2>
+                        <a href="#" class="view-all">View All</a>
+                    </div>
+
+
+                    <table class="transactions-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Description</th>
+                                <th>Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Nov 16, 2026</td>
+                                <td>Food</td>
+                                <td>Grocery shopping at Aeon</td>
+                                <td class="red">-$45.50</td>
+                                <td>
+                                    <button type="button" class="action-btn">Edit</button>
+                                    <button type="button" class="action-btn delete">Delete</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Nov 15, 2026</td>
+                                <td>Income</td>
+                                <td>Freelance Web Dev</td>
+                                <td class="green">+$800.00</td>
+                                <td>
+                                    <button type="button" class="action-btn">Edit</button>
+                                    <button type="button" class="action-btn delete">Delete</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Nov 14, 2026</td>
+                                <td>Transport</td>
+                                <td>TukTuk / PassApp ride</td>
+                                <td class="red">-$3.50</td>
+                                <td>
+                                    <button type="button" class="action-btn">Edit</button>
+                                    <button type="button" class="action-btn delete">Delete</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Nov 12, 2026</td>
+                                <td>Utilities</td>
+                                <td>Monthly Internet Bill</td>
+                                <td class="red">-$35.00</td>
+                                <td>
+                                    <button type="button" class="action-btn">Edit</button>
+                                    <button type="button" class="action-btn delete">Delete</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+
+            </main>
+
+        </div>
+
+    </body>
+
+</html>

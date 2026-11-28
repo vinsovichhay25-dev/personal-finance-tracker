@@ -1,0 +1,229 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+.app-container{
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar{
+    width: 240px;
+    background-color: #ffffff;
+    border-right: 1px solid #e2e8f0;
+    padding: 20px;
+}
+
+.main-content{
+    flex: 1;
+    background-color: #f3f5f9;
+    padding: 24px 32px;
+}
+
+button{
+    background-color: #2563eb;
+    color: white;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+}
+
+.top-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.kpi-grid{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.kpi-card{
+    background-color: #ffffff;
+    border: 1px sold #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.kpi-card.highlight{
+    border: 2px solid #2563eb;
+}
+
+.kpi-label{
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 8px;
+}
+
+.kpi-value{
+    font-size: 24px;
+    color: #1e293b;
+    margin-bottom: 4px;
+}
+
+.kpi-sub{
+    font-size: 12px;
+    color: #64748b
+}
+
+.kpi-value.green{
+    color: #16a34a;
+}
+
+.kpi-value.red{
+    color: #dc2626;
+}
+
+.brand{
+    margin-bottom: 24px;
+}
+
+.brand p{
+    font-size: 12px;
+    color: #64748b
+}
+
+.nav-menu{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nav-item{
+    text-decoration: none;
+    color: #64748b;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.nav-item.active,
+.nav-irem.hover{
+    background-color: #eff6ff;
+    color: #2563eb
+}
+
+.middle-grid{
+    display:grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.card{
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.card-title{
+    font-size: 16px;
+    margin-bottom: 16px;
+    color: #1e293b;
+}
+
+/* Budget Progress Bars */
+.budget-item{
+    margin-bottom: 16px;
+}
+
+.budget-info{
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.progress-bar{
+    height: 8px;
+    background-color: #e2e8f0;
+    border-radius: 99px;
+    overflow: hidden;
+}
+
+.progress-fill{
+    height: 100%;
+    border-radius: 99px;
+}
+
+.progress-fill.orange{background-color: #f59e0b;}
+.progress-fill.blue{background-color: #3b82f6;}
+.progress-fill.purple{background-color: #8b5cf6;}
+
+
+/* Recent Transactions Table*/
+.table-section{
+    margin-top: 20px;
+}
+
+.table-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.view-all{
+    font-size: 13px;
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.transactions-table{
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.transactions-table th{
+    text-align: left;
+    padding: 12px;
+    background-color: #f8fafc;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.transactions-table td{
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.transactions-table tbody tr:hover{
+    background-color: #fcfaf8;
+}
+
+.transactions-table td.red{
+    color:#dc2626
+}
+
+.transactions-table td.green{
+    color:#16a34a;
+}
+
+/* Small Edit / Delete Buttons */
+.action-btn{
+    background-color: #f1f5f9;
+    color: #334155;
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+    margin-right: 4px;
+}
+
+.action-btn:hover{
+    background-color: #e3e8f0;
+}
+
+.action-btn.delete{
+    background-color: #fee2e2;
+    color: #dc2626
+}
