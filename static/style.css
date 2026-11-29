@@ -10,6 +10,10 @@
     --sh: rgba(60, 60, 110, 0.12);
     --on: #ffffff;
     --onTx: #9F1239;
+    --trk: rgba(60, 60, 110, 0.1);
+    --bar: #9f1239;
+    --pos: #047857;
+    --neg: #be123c;
 }
 
 /* 2. Reset & Base Typography */
@@ -79,7 +83,7 @@ button{
     justify-content: space-between;
     gap: 14px;
     padding: 10px 12px 10px 18px;
-    border-radius: 999px;
+    border-radius: 38px;
     flex-wrap: wrap;
 }
 
@@ -132,6 +136,46 @@ button{
     box-shadow: 0 2px 10px var(--sh);
 }
 
+/* Round Icon Buttons (Bell & Moon) */
+.ib {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--gb);
+  background: var(--soft);
+}
+
+/* Red Notification Count Badge */
+.cnt {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #E11D48;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--bg);
+}
+
+/* Fix Top Bar Shape on Narrow / Tablet Screens */
+@media (max-width: 820px) {
+  .app {
+    padding: 12px 12px 48px;
+  }
+  .bar {
+    border-radius: 28px;
+  }
+}
+
 /* Right Action Buttons */
 .acts{
     display: flex;
@@ -161,4 +205,143 @@ button{
     color: #ffffff;
     border: 2px soid var(--gb);
     background: #c2185b;
+}
+
+/* Main View Spacing */
+#view{
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+/* Page Header */
+.ph{
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 8px 8px 0;
+}
+
+.ph h1{
+    margin: 0;
+    font-size: clamp(26px, 4vm, 34px);
+    letter-spacing: -0.03;
+}
+
+/* Month Switcher Pill */
+.seg{
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--soft);
+    border: 1px solid var(--gb);
+}
+
+.seg button{
+    min-height: 40px;
+    min-width: 40px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 18px;
+    color: var(--mut);
+}
+
+.seg button:hover{
+    background: var(--on);
+    color: var(--onTx);
+}
+
+.seg .ml{
+    min-width: 140px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* 4-Column KPI Grid */
+.stats{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.pad{
+    padding: 24px;
+}
+
+.lbl{
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--mut);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.chip{
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--on);
+    box-shadow: 0 4px 12px var(--sh);
+    font-weight: 700;
+}
+
+.big{
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin: 14px 0 2px;
+}
+
+.badge{
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--trk)
+}
+
+.pos{color: var(--pos)}
+.neg{color: var(--neg)}
+
+/* Rose-Red Hero Card */
+.hero{
+    background: linear-gradient(160deg, rgba(194, 24, 75, 0.92), rgba(130, 16, 56, 0.94));
+    border-color: rgba(255, 255, 255, 0.4);
+    color: #ffffff;
+}
+
+.hero .lbl,
+.hero .sub{
+    color: #ffe4ec;
+}
+
+.hero .chip{
+    background: rgba(255, 255, 255, 0.2);
+    box-shadow: none;
+    color: #ffffff;
+}
+
+.ring-row{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+/* Responsive: 2 columns on tablets, 1 column on phones */
+@media (max-width: 1000px){
+    .stats{grid-template-columns: repeat(2, 1fr);}
+}
+
+@media (max-width: 560px){
+    .stats{grid-template-columns: 1fr;}
 }
