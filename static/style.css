@@ -14,6 +14,8 @@
     --bar: #9f1239;
     --pos: #047857;
     --neg: #be123c;
+    --line: rgba(60, 60, 110, 0.12);
+    --acct: #9f1239;
 }
 
 /* 2. Reset & Base Typography */
@@ -344,4 +346,53 @@ button{
 
 @media (max-width: 560px){
     .stats{grid-template-columns: 1fr;}
+}
+
+/* Middle 2-Column Grid */
+.two{
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 20px;
+}
+
+.h{
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.hd{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.lnk{
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--acct);
+}
+
+.legend-row{
+    display: flex;
+    gap: 16px;
+    font-size: 13px;
+    color: var(--mut);
+}
+
+.dot{
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+.chart-box{
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
