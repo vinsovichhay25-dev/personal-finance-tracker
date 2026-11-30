@@ -479,3 +479,23 @@ tr:last-child td{
     grid-template-columns: 1fr;
   }
 }
+
+/* Dark Mode Theme Variables */
+:root[data-theme="dark"]{
+    --bg: #0b0f2a;
+    --tx: #F1F5FF;
+    --mut: #B4BCD8;
+    --glass: rgba(255, 255, 255, 0.07);
+    --gb: rgba(255, 255, 255, 0.16);
+    --hi: rgba(255, 255, 255, 0.14);
+    --soft: rgba(255, 255, 255, 0.09);
+    --trk: rgba(255, 255, 255, 0.14);
+    --line: rgba(255, 255, 255, 0.12);
+    --sh: rgba(0, 0, 10, 0.4);
+    --acct: #FB7185;
+    --bar: #FB7185;
+    --pos: #6EE7B7;
+    --neg: #FDA4AF;
+    --on: rgba(255, 255, 255, 0.18);
+    --onTx: #ffffff;
+}
