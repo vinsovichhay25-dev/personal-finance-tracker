@@ -499,3 +499,63 @@ tr:last-child td{
     --on: rgba(255, 255, 255, 0.18);
     --onTx: #ffffff;
 }
+
+/* Native HTML <dialog> Styling */
+dialog{
+    border: 1px solid var(--gb);
+    border-radius: 28px;
+    background: var(--bg);
+    color: var(--tx);
+    padding: 24px;
+    width: min(440px, calc(100%-32px));
+    box-shadow: 0 24px 80px rgba(20, 20, 60, 0.35);
+}
+
+dialog::backdrop{
+    background: rgba(20, 20, 50, 0.4);
+    backdrop-filter: blur(6px);
+}
+
+.form{
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.fld{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--mut);
+}
+
+.fld input,
+.fld select{
+    min-height: 46px;
+    border-radius: 16px;
+    border: 1px solid var(--gb);
+    background: var(--soft);
+    color: var(--tx);
+    padding: 0 14px;
+    font-size: 15px;
+}
+
+.row2{
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.btn2{
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid var(--gb);
+    background: var(--soft);
+    color: var(--tx);
+    font-size: 14px;
+    font-weight: 600;
+}
