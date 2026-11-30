@@ -396,3 +396,86 @@ button{
     align-items: center;
     justify-content: center;
 }
+
+/* Glass Table */
+.tw{
+    overflow-x: auto;
+}
+
+table{
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 600px;
+}
+
+th{
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mut);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+td{
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+tr:last-child td{
+    border-bottom: 0;
+}
+
+.r{
+    text-align: right;
+}
+
+.actions-cell{
+    white-space: nowrap;
+}
+
+/* Category Pill Tag */
+.tag{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 10px;
+    border-radius: 999px;
+    background: var(--soft);
+    border: 1px solid var(--gb);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.tag b{
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* Round Actionn Buttons */
+.ab{
+    width: 36px;
+    height: 36px;
+    border: 0;
+    background: transparent;
+    border-radius: 50%;
+    color: var(--mut);
+    display: inline-grid;
+    place-items: center;
+}
+
+.ab:hover{
+    background: var(--soft);
+}
+
+/* Stack middle row on smaller screens */
+@media (max-width: 1000px) {
+  .two {
+    grid-template-columns: 1fr;
+  }
+}
