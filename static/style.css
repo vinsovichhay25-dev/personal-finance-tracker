@@ -559,3 +559,75 @@ dialog::backdrop{
     font-size: 14px;
     font-weight: 600;
 }
+
+.chart-box{
+    position: relative;
+    height: 220px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Donut Chart + Right Legend Layout */
+.donut-wrap{
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.leg{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14px;
+}
+
+.leg b{
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+.leg span{
+    color: var(--mut);
+    margin-left: 6px;
+}
+
+/* Cash Flow Tooltip & Bar Hover */
+#cashFlowChart {
+  position: relative;
+}
+
+.bar-rect {
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.bar-rect:hover {
+  opacity: 0.8;
+}
+
+.chart-tip {
+  position: absolute;
+  pointer-events: none;
+  background: #1C1C1E;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transform: translate(-50%, -120%);
+  transition: opacity 0.12s;
+}
+
+.chart-tip.show {
+  opacity: 1;
+}
