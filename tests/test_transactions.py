@@ -1,56 +1,61 @@
+import math
+import unittest
+from datetime import date
+
 from core.user import User
 from core.transaction import Income, Expense
 from core.exceptions import (
     TransactionNotFoundError,
     InvalidTransactionError
 )
-from datetime import date
 
 
-# 1. Create user and transactions
-user = User("Alex")
+class TransactionTests(unittest.TestCase):
+    def test_financial_calculations(self):
+        user = User("Alex")
+        user.add_transaction(
+            Income(1000, "Salary", "Monthly salary", date.today())
+        )
+        user.add_transaction(
+            Income(300, "Freelance", "Freelance work", date.today())
+        )
+        user.add_transaction(
+            Expense(50, "Food", "Lunch", date.today())
+        )
+        user.add_transaction(
+            Expense(20, "Transport", "Bus fare", date.today())
+        )
 
-income1 = Income(1000, "Salary", "Monthly salary", date.today())
-income2 = Income(300, "Freelance", "Freelance work", date.today())
-expense1 = Expense(50, "Food", "Lunch", date.today())
-expense2 = Expense(20, "Transport", "Bus fare", date.today())
+        self.assertEqual(user.get_total_income(), 1300)
+        self.assertEqual(user.get_total_expenses(), 70)
+        self.assertEqual(user.get_balance(), 1230)
 
+    def test_remove_transaction_and_raise_when_missing(self):
+        user = User("Alex")
+        income = Income(1000, "Salary", "Monthly salary", date.today())
+        user.add_transaction(income)
 
-# 2. Add transactions
-user.add_transaction(income1)
-user.add_transaction(income2)
-user.add_transaction(expense1)
-user.add_transaction(expense2)
+        user.remove_transaction(income)
+        self.assertNotIn(income, user.get_transactions())
 
+        with self.assertRaises(TransactionNotFoundError):
+            user.remove_transaction(income)
 
-# 3. Test financial calculations
-print("Total income:", user.get_total_income())
-print("Total expenses:", user.get_total_expenses())
-print("Net balance:", user.get_balance())
+    def test_add_transaction_rejects_invalid_object(self):
+        user = User("Alex")
 
-assert user.get_total_income() == 1300
-assert user.get_total_expenses() == 70
-assert user.get_balance() == 1230
+        with self.assertRaises(InvalidTransactionError):
+            user.add_transaction("Not a transaction")
 
-print("Financial calculations passed!")
+    def test_amount_must_be_finite_and_positive(self):
+        invalid_amounts = (0, -1, math.nan, math.inf, -math.inf)
+        for amount in invalid_amounts:
+            with self.subTest(amount=amount):
+                with self.assertRaises(ValueError):
+                    Income(amount, "Salary", "Monthly salary", date.today())
 
-
-# 4. Test removing transactions
-try:
-    user.remove_transaction(income1)
-    print("Transaction removed successfully.")
-
-    assert income1 not in user.get_transactions()
-
-    user.remove_transaction(income1)
-
-except TransactionNotFoundError as e:
-    print(e)
-
-
-# 5. Test invalid transaction
-try:
-    user.add_transaction("Not a transaction")
-
-except InvalidTransactionError as e:
-    print(e)
+    def test_amount_must_be_numeric(self):
+        for amount in ("10", True, None):
+            with self.subTest(amount=amount):
+                with self.assertRaises(TypeError):
+                    Income(amount, "Salary", "Monthly salary", date.today())

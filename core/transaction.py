@@ -1,3 +1,4 @@
+import math
 from abc import ABC, abstractmethod
 from datetime import date
 
@@ -30,6 +31,12 @@ class Transaction(ABC):
     
     @amount.setter
     def amount(self, value):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError("Amount must be a number.")
+
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("Amount must be finite and greater than zero.")
+
         if value <= 0:
             raise ValueError("Amount must be greater than zero.")
         
