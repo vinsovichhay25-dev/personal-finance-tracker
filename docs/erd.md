@@ -1,3 +1,4 @@
+```mermaid
 erDiagram
     CATEGORIES ||--o{ TRANSACTIONS : classifies
     CATEGORIES ||--o{ BUDGETS : limits
@@ -11,7 +12,7 @@ erDiagram
     TRANSACTIONS {
         int id PK
         float amount
-        string date
+        string transaction_date
         int category_id FK
         string type
         string description
@@ -23,3 +24,4 @@ erDiagram
         string period
         float limit_amount
     }
+```

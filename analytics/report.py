@@ -1,11 +1,13 @@
+from analytics.budget import validate_period
+
 class Report:
-    def monthly_summary(self, transactions,period):
+    def monthly_summary(self, transactions, period):
+        period = validate_period(period)
         income = 0.0
         expenses = 0.0
 
         for transaction in transactions:
-            # Include only transactions from the requested month.
-            if not transaction["date"].startswith(period):
+            if transaction["transaction_date"][:7] != period:
                 continue
 
             amount = float(transaction["amount"])
