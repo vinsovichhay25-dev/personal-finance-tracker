@@ -14,16 +14,16 @@ class TransactionTests(unittest.TestCase):
     def test_financial_calculations(self):
         user = User("Alex")
         user.add_transaction(
-            Income(1000, "Salary", "Monthly salary", date.today())
+            Income(1000, 1, "Monthly salary", date.today())
         )
         user.add_transaction(
-            Income(300, "Freelance", "Freelance work", date.today())
+            Income(300, 2, "Freelance work", date.today())
         )
         user.add_transaction(
-            Expense(50, "Food", "Lunch", date.today())
+            Expense(50, 3, "Lunch", date.today())
         )
         user.add_transaction(
-            Expense(20, "Transport", "Bus fare", date.today())
+            Expense(20, 4, "Bus fare", date.today())
         )
 
         self.assertEqual(user.get_total_income(), 1300)
@@ -32,7 +32,7 @@ class TransactionTests(unittest.TestCase):
 
     def test_remove_transaction_and_raise_when_missing(self):
         user = User("Alex")
-        income = Income(1000, "Salary", "Monthly salary", date.today())
+        income = Income(1000, 1, "Monthly salary", date.today())
         user.add_transaction(income)
 
         user.remove_transaction(income)
@@ -47,15 +47,25 @@ class TransactionTests(unittest.TestCase):
         with self.assertRaises(InvalidTransactionError):
             user.add_transaction("Not a transaction")
 
+    def test_to_dict_uses_shared_transaction_field_names(self):
+        transaction = Income(1000, 1, "Monthly salary", date.today())
+
+        data = transaction.to_dict()
+
+        self.assertEqual(data["type"], "income")
+        self.assertEqual(data["category_id"], 1)
+        self.assertIn("transaction_date", data)
+        self.assertNotIn("date", data)
+
     def test_amount_must_be_finite_and_positive(self):
         invalid_amounts = (0, -1, math.nan, math.inf, -math.inf)
         for amount in invalid_amounts:
             with self.subTest(amount=amount):
                 with self.assertRaises(ValueError):
-                    Income(amount, "Salary", "Monthly salary", date.today())
+                    Income(amount, 1, "Monthly salary", date.today())
 
     def test_amount_must_be_numeric(self):
         for amount in ("10", True, None):
             with self.subTest(amount=amount):
                 with self.assertRaises(TypeError):
-                    Income(amount, "Salary", "Monthly salary", date.today())
+                    Income(amount, 1, "Monthly salary", date.today())

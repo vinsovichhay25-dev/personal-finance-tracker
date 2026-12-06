@@ -3,16 +3,16 @@ from abc import ABC, abstractmethod
 from datetime import date
 
 class Transaction(ABC):
-    def __init__(self, amount, category, description, transaction_date):
+    def __init__(self, amount, category_id, description, transaction_date):
         self.amount = amount
-        self.category = category
+        self.category_id = category_id
         self.description = description
         self.transaction_date = transaction_date  
                   
     def __str__(self):
         return (
-            f"{self.get_type()}: ${self.amount:.2f} | "
-            f"Category: {self.category} | "
+            f"{self.get_type().title()}: ${self.amount:.2f} | "
+            f"Category ID: {self.category_id} | "
             f"Date: {self.transaction_date}"
         )
         
@@ -20,7 +20,7 @@ class Transaction(ABC):
         return {
             "type": self.get_type(),
             "amount": self.amount,
-            "category": self.category,
+            "category_id": self.category_id,
             "description": self.description,
             "transaction_date": self.transaction_date.isoformat()
         }
@@ -43,15 +43,17 @@ class Transaction(ABC):
         self._amount = value
         
     @property
-    def category(self):
-        return self._category
+    def category_id(self):
+        return self._category_id
 
-    @category.setter
-    def category(self, value):
-        if not value:
-            raise ValueError("Category cannot be empty.")
+    @category_id.setter
+    def category_id(self, value):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError("Category ID must be an integer.")
+        if value <= 0:
+            raise ValueError("Category ID must be positive.")
         
-        self._category = value
+        self._category_id = value
         
     @property
     def description(self):
@@ -79,8 +81,8 @@ class Transaction(ABC):
 
 class Income(Transaction):
     def get_type(self):
-        return "Income"
+        return "income"
     
 class Expense(Transaction):
     def get_type(self):
-        return "Expense"    
+        return "expense"

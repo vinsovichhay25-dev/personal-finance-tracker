@@ -30,14 +30,14 @@ class User:
         return sum (
             transaction.amount
             for transaction in self._transactions
-            if transaction.get_type() == "Income"
+            if transaction.get_type() == "income"
         )
     
     def get_total_expenses(self):
         return sum(
             transaction.amount
             for transaction in self._transactions
-            if transaction.get_type() == "Expense"
+            if transaction.get_type() == "expense"
         )
     
     def get_balance(self):
