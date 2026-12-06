@@ -34,12 +34,9 @@ class Transaction(ABC):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise TypeError("Amount must be a number.")
 
-        if isinstance(value, float) and not math.isfinite(value):
+        if not math.isfinite(value) or value <= 0:
             raise ValueError("Amount must be finite and greater than zero.")
 
-        if value <= 0:
-            raise ValueError("Amount must be greater than zero.")
-        
         self._amount = value
         
     @property
@@ -61,7 +58,10 @@ class Transaction(ABC):
 
     @description.setter
     def description(self, value):
-        self._description = value 
+        if not isinstance(value, str):
+            raise TypeError("Description must be a string.")
+
+        self._description = value.strip()
             
     @property
     def transaction_date(self):
