@@ -24,6 +24,77 @@ class DatabaseBudgetTests(unittest.TestCase):
         self.assertEqual(len(budgets), 1)
         self.assertEqual(budgets[0]["limit_amount"], 100)
 
+    def test_transaction_crud(self):
+        income_category_id = self.database.add_category("Salary", "income")
+        transaction_id = self.database.add_transaction(
+            125.5,
+            "2026-11-03",
+            self.category_id,
+            "EXPENSE",
+            "Lunch",
+        )
+
+        transaction = self.database.get_transaction(transaction_id)
+        self.assertEqual(transaction["transaction_date"], "2026-11-03")
+        self.assertEqual(transaction["type"], "expense")
+        self.assertEqual(transaction["category_id"], self.category_id)
+        self.assertEqual(
+            self.database.list_transactions(
+                period="2026-11",
+                category_id=self.category_id,
+                transaction_type="expense",
+            )[0]["id"],
+            transaction_id,
+        )
+
+        self.assertTrue(
+            self.database.update_transaction(
+                transaction_id,
+                200,
+                "2026-11-04",
+                income_category_id,
+                "income",
+                "Refund",
+            )
+        )
+        updated = self.database.get_transaction(transaction_id)
+        self.assertEqual(updated["amount"], 200)
+        self.assertEqual(updated["type"], "income")
+        self.assertEqual(updated["category_id"], income_category_id)
+
+        self.assertTrue(self.database.delete_transaction(transaction_id))
+        self.assertIsNone(self.database.get_transaction(transaction_id))
+        self.assertFalse(self.database.delete_transaction(transaction_id))
+        self.assertFalse(
+            self.database.update_transaction(
+                transaction_id,
+                200,
+                "2026-11-04",
+                income_category_id,
+                "income",
+                "Refund",
+            )
+        )
+
+    def test_transaction_rejects_invalid_values_and_category_type_mismatch(self):
+        with self.assertRaises(ValueError):
+            self.database.add_transaction(
+                10,
+                "2026-11-03",
+                self.category_id,
+                "income",
+            )
+
+        for amount in (0, math.nan, math.inf, -math.inf):
+            with self.subTest(amount=amount):
+                with self.assertRaises(ValueError):
+                    self.database.add_transaction(
+                        amount,
+                        "2026-11-03",
+                        self.category_id,
+                        "expense",
+                    )
+
     def test_transaction_schema_uses_shared_date_name(self):
         with closing(self.database.connect()) as connection, connection:
             columns = {
