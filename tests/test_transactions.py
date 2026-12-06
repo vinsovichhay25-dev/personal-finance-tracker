@@ -69,3 +69,14 @@ class TransactionTests(unittest.TestCase):
             with self.subTest(amount=amount):
                 with self.assertRaises(TypeError):
                     Income(amount, 1, "Monthly salary", date.today())
+                    
+    def test_category_id_must_be_positive_integer(self):
+        for category_id in (0, -1):
+            with self.subTest(category_id=category_id):
+                with self.assertRaises(ValueError):
+                    Income(100, category_id, "Salary", date.today())
+
+        for category_id in ("1", True, None):
+            with self.subTest(category_id=category_id):
+                with self.assertRaises(TypeError):
+                    Income(100, category_id, "Salary", date.today())
