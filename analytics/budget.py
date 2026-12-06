@@ -36,8 +36,8 @@ class Budget:
         self.period = validate_period(period)
         self.limit_amount = validate_budget_limit(limit_amount)
 
-        if self.category_id <= 0:
-            raise ValueError("Category ID must be positive.")
+        if not isinstance(self.category_id, int) or isinstance(self.category_id, bool) or self.category_id <= 0:
+            raise ValueError("Category ID must be a positive integer.")
 
     def check_progress(self, amount_spent):
         try:
