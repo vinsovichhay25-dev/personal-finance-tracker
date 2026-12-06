@@ -74,6 +74,33 @@ py app.py
 
 _The application is currently under development. More instructions will be added as features are completed._
 
+## Database transactions and JSON backups
+
+The database manager supports adding, retrieving, listing, updating, and deleting
+transactions. A category must exist, and its kind (`income` or `expense`) must
+match the transaction type.
+
+```python
+from database.db_manager import DatabaseManager
+from database.json_handler import JSONHandler
+
+database = DatabaseManager()
+food_category_id = database.add_category("Food", "expense")
+transaction_id = database.add_transaction(
+    amount=25.50,
+    transaction_date="2026-11-03",
+    category_id=food_category_id,
+    transaction_type="expense",
+    description="Lunch",
+)
+
+backup = JSONHandler(database)
+backup.export_to_json("finance_backup.json")
+```
+
+`restore_from_json(path)` replaces the database's current categories,
+transactions, and budgets with the records in that backup.
+
 ## Team
 
 Group 5 – Department of Applied Mathematics and Statistics  
