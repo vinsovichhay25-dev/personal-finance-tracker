@@ -80,6 +80,10 @@ The database manager supports adding, retrieving, listing, updating, and deletin
 transactions. A category must exist, and its kind (`income` or `expense`) must
 match the transaction type.
 
+Only expense categories can have budgets. Transaction amounts and budget limits
+must be positive whole-cent values. Reports and budget calculations use Python
+`Decimal`. SQLite continues to store `REAL` values and JSON uses numbers.
+
 ```python
 from database.db_manager import DatabaseManager
 from database.json_handler import JSONHandler
@@ -100,6 +104,11 @@ backup.export_to_json("finance_backup.json")
 
 `restore_from_json(path)` replaces the database's current categories,
 transactions, and budgets with the records in that backup.
+
+Export validates the records before replacing a backup. If older records contain
+fractions of a cent or budgets for income categories, correct those records
+before exporting. The existing backup stays unchanged if validation or writing
+fails. Always use a separate file for the backup.
 
 ## Team
 
