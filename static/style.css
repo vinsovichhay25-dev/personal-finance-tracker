@@ -138,8 +138,14 @@ button{
     box-shadow: 0 2px 10px var(--sh);
 }
 
+[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* Round Icon Buttons (Bell & Moon) */
 .ib {
+  color: var(--tx);
   position: relative;
   width: 44px;
   height: 44px;
@@ -148,24 +154,6 @@ button{
   place-items: center;
   border: 1px solid var(--gb);
   background: var(--soft);
-}
-
-/* Red Notification Count Badge */
-.cnt {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #E11D48;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--bg);
 }
 
 /* Fix Top Bar Shape on Narrow / Tablet Screens */
@@ -205,7 +193,7 @@ button{
     place-items: center;
     font-weight: 700;
     color: #ffffff;
-    border: 2px soid var(--gb);
+    border: 2px solid var(--gb);
     background: #c2185b;
 }
 
@@ -228,8 +216,8 @@ button{
 
 .ph h1{
     margin: 0;
-    font-size: clamp(26px, 4vm, 34px);
-    letter-spacing: -0.03;
+    font-size: clamp(26px, 4vw, 34px);
+    letter-spacing: -0.03em;
 }
 
 /* Month Switcher Pill */
@@ -272,6 +260,7 @@ button{
 }
 
 .pad{
+    min-width: 0;
     padding: 24px;
 }
 
@@ -296,6 +285,7 @@ button{
 }
 
 .big{
+    overflow-wrap: anywhere;
     font-size: 30px;
     font-weight: 700;
     letter-spacing: -0.03em;
@@ -370,6 +360,8 @@ button{
 }
 
 .lnk{
+    background: transparent;
+    border: 0;
     font-size: 14px;
     font-weight: 600;
     color: var(--acct);
@@ -391,7 +383,9 @@ button{
 }
 
 .chart-box{
-    min-height: 200px;
+    position: relative;
+    height: 220px;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -437,6 +431,15 @@ tr:last-child td{
     white-space: nowrap;
 }
 
+.description {
+    overflow-wrap: anywhere;
+}
+
+.amount {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 /* Category Pill Tag */
 .tag{
     display: inline-flex;
@@ -457,7 +460,7 @@ tr:last-child td{
     display: inline-block;
 }
 
-/* Round Actionn Buttons */
+/* Round Action Buttons */
 .ab{
     width: 36px;
     height: 36px;
@@ -482,6 +485,7 @@ tr:last-child td{
 
 /* Dark Mode Theme Variables */
 :root[data-theme="dark"]{
+    color-scheme: dark;
     --bg: #0b0f2a;
     --tx: #F1F5FF;
     --mut: #B4BCD8;
@@ -507,7 +511,7 @@ dialog{
     background: var(--bg);
     color: var(--tx);
     padding: 24px;
-    width: min(440px, calc(100%-32px));
+    width: min(440px, calc(100% - 32px));
     box-shadow: 0 24px 80px rgba(20, 20, 60, 0.35);
 }
 
@@ -560,15 +564,6 @@ dialog::backdrop{
     font-weight: 600;
 }
 
-.chart-box{
-    position: relative;
-    height: 220px;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 /* Donut Chart + Right Legend Layout */
 .donut-wrap{
     display: flex;
@@ -599,10 +594,6 @@ dialog::backdrop{
 }
 
 /* Cash Flow Tooltip & Bar Hover */
-#cashFlowChart {
-  position: relative;
-}
-
 .bar-rect {
   cursor: pointer;
   transition: opacity 0.15s;
@@ -630,4 +621,26 @@ dialog::backdrop{
 
 .chart-tip.show {
   opacity: 1;
+}
+
+@media (max-width: 560px) {
+  .pad, dialog { padding: 16px; }
+  .hd, .lbl { flex-wrap: wrap; }
+  .pill {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .acts {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cta { padding: 0 12px; }
+  .chart-box {
+    overflow-x: auto;
+    justify-content: flex-start;
+    height: 190px;
+  }
+  .chart-box svg { min-width: 460px; }
+  .fld input, .fld select { min-width: 0; }
 }
