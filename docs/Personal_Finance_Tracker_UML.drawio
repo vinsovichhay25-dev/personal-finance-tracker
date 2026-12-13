@@ -1,0 +1,75 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" pages="1">
+  <diagram id="UHamW0JQcK9t_9CLo0Fw" name="UML_Class_Diagram">
+    <mxGraphModel dx="827" dy="1169" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" background="light-dark(#FFFFFF,#FFFFFF)" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="caption" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#457B9D;" value="CORE CLASS DIAGRAM" vertex="1">
+          <mxGeometry as="geometry" x="95" y="30" width="630" height="22" />
+        </mxCell>
+        <mxCell id="heading" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=30;fontStyle=1;fontColor=#1D3557;" value="Personal Finance Tracker" vertex="1">
+          <mxGeometry as="geometry" x="94" y="54" width="630" height="42" />
+        </mxCell>
+        <mxCell id="user-transactions" parent="1" source="user" target="transaction" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;exitX=0.5;exitY=1;entryX=0.5;entryY=0;startArrow=none;endArrow=open;endFill=0;endSize=12;" edge="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="income-base" parent="1" source="income" target="transaction" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;exitX=0.5;exitY=0;entryX=0.5;entryY=1;endArrow=block;endFill=0;endSize=13;" edge="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="239" y="933" />
+              <mxPoint x="414" y="933" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="expense-base" parent="1" source="expense" target="transaction" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;exitX=0.5;exitY=0;entryX=0.5;entryY=1;endArrow=block;endFill=0;endSize=13;" edge="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="589" y="933" />
+              <mxPoint x="414" y="933" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="user" parent="1" style="swimlane;startSize=42;collapsible=0;rounded=0;horizontal=1;align=center;verticalAlign=top;spacingTop=9;html=1;fontStyle=1;fontSize=18;fontFamily=Helvetica;fillColor=#A8DADC;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;" value="User" vertex="1">
+          <mxGeometry as="geometry" x="94" y="126" width="640" height="346" />
+        </mxCell>
+        <mxCell id="user-fields" parent="user" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=16;html=1;fontFamily=Courier New;fontSize=14;fontColor=#1D3557;" value="+ default_username: str {class}&lt;br&gt;# _username: str&lt;br&gt;# _transactions: list[Transaction]" vertex="1">
+          <mxGeometry as="geometry" x="0" y="42" width="640" height="82" />
+        </mxCell>
+        <mxCell id="user-rule" parent="user" style="line;strokeColor=#457B9D;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry as="geometry" x="0" y="123" width="640" height="2" />
+        </mxCell>
+        <mxCell id="user-methods" parent="user" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=16;html=1;fontFamily=Courier New;fontSize=14;fontColor=#1D3557;" value="+ __init__(username)&lt;br&gt;+ add_transaction(transaction): None&lt;br&gt;+ remove_transaction(transaction): None&lt;br&gt;+ get_transactions(): list[Transaction]&lt;br&gt;# _total_for_type(transaction_type): Decimal&lt;br&gt;+ get_total_income(): Decimal&lt;br&gt;+ get_total_expenses(): Decimal&lt;br&gt;+ get_balance(): Decimal&lt;br&gt;+ get_default_username(): str {classmethod}&lt;br&gt;+ is_valid_username(username): bool {staticmethod}" vertex="1">
+          <mxGeometry as="geometry" x="0" y="124" width="640" height="222" />
+        </mxCell>
+        <mxCell id="transaction" parent="1" style="swimlane;startSize=42;collapsible=0;rounded=0;horizontal=1;align=center;verticalAlign=top;spacingTop=9;html=1;fontStyle=1;fontSize=18;fontFamily=Helvetica;fillColor=#A8DADC;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;" value="Transaction {abstract}" vertex="1">
+          <mxGeometry as="geometry" x="94" y="580" width="640" height="246" />
+        </mxCell>
+        <mxCell id="transaction-fields" parent="transaction" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=16;html=1;fontFamily=Courier New;fontSize=14;fontColor=#1D3557;" value="# _amount: Decimal&lt;br&gt;# _category_id: int&lt;br&gt;# _description: str&lt;br&gt;# _transaction_date: date" vertex="1">
+          <mxGeometry as="geometry" x="0" y="42" width="640" height="102" />
+        </mxCell>
+        <mxCell id="transaction-rule" parent="transaction" style="line;strokeColor=#457B9D;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry as="geometry" x="0" y="143" width="640" height="2" />
+        </mxCell>
+        <mxCell id="transaction-methods" parent="transaction" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=16;html=1;fontFamily=Courier New;fontSize=14;fontColor=#1D3557;" value="+ __init__(amount, category_id, description, transaction_date)&lt;br&gt;+ __str__(): str&lt;br&gt;+ to_dict(): dict&lt;br&gt;+ get_type(): str {abstract}" vertex="1">
+          <mxGeometry as="geometry" x="0" y="144" width="640" height="102" />
+        </mxCell>
+        <mxCell id="income" parent="1" style="swimlane;startSize=42;collapsible=0;rounded=0;horizontal=1;align=center;verticalAlign=top;spacingTop=9;html=1;fontStyle=1;fontSize=18;fontFamily=Helvetica;fillColor=#A8DADC;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;" value="Income" vertex="1">
+          <mxGeometry as="geometry" x="94" y="999" width="290" height="84" />
+        </mxCell>
+        <mxCell id="income-methods" parent="income" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=16;html=1;fontFamily=Courier New;fontSize=14;fontColor=#1D3557;" value="+ get_type(): str" vertex="1">
+          <mxGeometry as="geometry" x="0" y="42" width="290" height="42" />
+        </mxCell>
+        <mxCell id="expense" parent="1" style="swimlane;startSize=42;collapsible=0;rounded=0;horizontal=1;align=center;verticalAlign=top;spacingTop=9;html=1;fontStyle=1;fontSize=18;fontFamily=Helvetica;fillColor=#A8DADC;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;" value="Expense" vertex="1">
+          <mxGeometry as="geometry" x="444" y="999" width="290" height="84" />
+        </mxCell>
+        <mxCell id="expense-methods" parent="expense" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=16;html=1;fontFamily=Courier New;fontSize=14;fontColor=#1D3557;" value="+ get_type(): str" vertex="1">
+          <mxGeometry as="geometry" x="0" y="42" width="290" height="42" />
+        </mxCell>
+        <mxCell id="transaction-count" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=14;fontColor=#1D3557;" value="0..*" vertex="1">
+          <mxGeometry as="geometry" x="432" y="548" width="68" height="22" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
