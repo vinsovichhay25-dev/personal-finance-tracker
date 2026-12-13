@@ -36,43 +36,55 @@ app.py       Flask application entry point
 
 ## Installation
 
-1. Clone the repository:
+1. Clone the repository using Git. These steps assume Windows PowerShell and Python 3.10 or newer.
 
    ```bash
-   git clone YOUR_REPOSITORY_URL
-   ```
-
-2. Navigate into the project folder:
-
-   ```bash
+   git clone https://github.com/vinsovichhay25-dev/personal-finance-tracker.git
    cd personal-finance-tracker
+   git switch feat/integration
    ```
 
-3. Create a virtual environment:
+2. Create a virtual environment:
 
    ```bash
    py -m venv .venv
    ```
 
-4. Activate it on Windows PowerShell:
+3. Activate it on Windows PowerShell:
 
    ```powershell
    .\.venv\Scripts\Activate.ps1
    ```
 
-5. Install dependencies:
+4. Install dependencies:
 
    ```bash
-   py -m pip install -r requirements.txt
+   python -m pip install -r requirements.txt
    ```
 
 ## Running the Application
 
-```bash
-py app.py
+```powershell
+.\.venv\Scripts\python.exe app.py
 ```
 
-_The application is currently under development. More instructions will be added as features are completed._
+Open [the dashboard](http://127.0.0.1:5000/) and check for **SQLite connected**.
+Flask serves both the pages and the API. VS Code Live Server only serves static files.
+Press Ctrl+C in the terminal to stop Flask.
+
+On an empty database, click **Add starter categories** or create categories in
+**Settings**. Add income and expenses using **Add Transaction**. Choose a month
+to see its transactions, spending limits and six-month report.
+
+This single-user demo has no login. Keep it on localhost and use sample data
+when demonstrating it. The app saves financial data in `finance_tracker.db`
+in the project root. Keep the database and any JSON backups out of Git.
+Display name, theme and the manual KHR conversion rate are browser preferences.
+The **Backup** tab downloads all months. Restoring a backup replaces all current
+records after confirmation. The web app accepts uploads up to 10 MiB.
+
+Run the tests with `.\.venv\Scripts\python.exe -m unittest`. Tests use temporary
+databases.
 
 ## Database transactions and JSON backups
 

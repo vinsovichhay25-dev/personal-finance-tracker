@@ -1,254 +1,480 @@
 const byId = id => document.getElementById(id);
 const dialog = byId("txDlg");
 const form = byId("txForm");
-const typeInput = byId("fType");
-const amountInput = byId("fAmt");
+const typeButtons = document.querySelectorAll("[data-kind]");
+let entryKind = "expense";
 const categoryInput = byId("fCat");
-const viewAll = byId("viewAll");
-
-// Demo data stays in memory until the Flask routes are connected.
-const categories = [
-  { id: 1, name: "Food", kind: "expense", color: "#F59E0B" },
-  { id: 2, name: "Housing", kind: "expense", color: "#3B82F6" },
-  { id: 3, name: "Utilities", kind: "expense", color: "#14B8A6" },
-  { id: 4, name: "Transport", kind: "expense", color: "#8B5CF6" },
-  { id: 5, name: "Entertainment", kind: "expense", color: "#EC4899" },
-  { id: 6, name: "Shopping", kind: "expense", color: "#6366F1" },
-  { id: 7, name: "Income", kind: "income", color: "#10B981" }
-];
-
-const transactions = [
-  { transaction_date: "2026-11-16", category_id: 1, cents: 4550, description: "Grocery shopping at Aeon" },
-  { transaction_date: "2026-11-15", category_id: 7, cents: 80000, description: "Freelance Web Dev" },
-  { transaction_date: "2026-11-14", category_id: 4, cents: 350, description: "TukTuk / PassApp ride" },
-  { transaction_date: "2026-11-12", category_id: 3, cents: 3500, description: "Monthly Internet Bill" },
-  { transaction_date: "2026-11-10", category_id: 1, cents: 25450, description: "Groceries" },
-  { transaction_date: "2026-11-09", category_id: 3, cents: 6500, description: "Electricity" },
-  { transaction_date: "2026-11-08", category_id: 4, cents: 11650, description: "Travel" },
-  { transaction_date: "2026-11-07", category_id: 5, cents: 8000, description: "Concert tickets" },
-  { transaction_date: "2026-11-06", category_id: 6, cents: 35000, description: "Shopping" },
-  { transaction_date: "2026-11-03", category_id: 2, cents: 90000, description: "Rent" },
-  { transaction_date: "2026-11-01", category_id: 7, cents: 370000, description: "Salary" }
-];
-
-const earlierMonths = [
-  ["2026-06", 4200, 1900], ["2026-07", 4100, 2100], ["2026-08", 4300, 1750],
-  ["2026-09", 4000, 2000], ["2026-10", 4250, 1950]
-];
-for (const [month, income, expense] of earlierMonths) {
-  transactions.push(
-    { transaction_date: month + "-01", category_id: 7, cents: income * 100, description: "Salary" },
-    { transaction_date: month + "-02", category_id: 2, cents: expense * 100, description: "Housing" }
-  );
-}
-
-let selectedMonth = "2026-11";
-let editing = null;
-let expanded = false;
-const demoKhrPerDollar = 4000;
+const amountInput = byId("fAmt");
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const colors = ["#e0547c", "#8271d6", "#269f98", "#e89c49", "#6096eb", "#ba75c5", "#9ca846"];
+const pages = {
+  dashboard: ["Dashboard", "Your monthly overview."],
+  transactions: ["Transactions", "Search, edit or remove records for this month."],
+  budgets: ["Budgets", "Track your spending against monthly limits."],
+  reports: ["Reports", "Six months of cash flow and this month's spending."],
+  backup: ["Backup", "Keep a copy of your records on this device."],
+  settings: ["Settings", "Manage categories and personalize the dashboard."]
+};
 
-function categoryFor(entry) {
-  return categories.find(category => category.id === entry.category_id);
+const today = new Date();
+const localDate = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+let selectedMonth = sessionStorage.getItem("period") || localDate.slice(0, 7);
+let page = "dashboard";
+let data = null;
+let editingId = null;
+let requestNumber = 0;
+
+let toastTimer;
+function feedback(message) {
+  const toast = byId("toast");
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
 }
 
-function monthAt(offset) {
+function notice(message = "", error = false) {
+  const box = byId(dialog.open ? "formError" : "notice");
+  box.textContent = message;
+  box.hidden = !message;
+  box.classList.toggle("neg", error);
+}
+
+async function api(path, method = "GET", body) {
+  const options = { method, headers: {} };
+  if (body !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = path === "/api/restore" ? body : JSON.stringify(body);
+  }
+  if (path === "/api/restore") {
+    options.headers["X-Confirm-Restore"] = "replace";
+  }
+  const response = await fetch(path, options);
+  if (response.status === 204) return null;
+  if (!response.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("Cannot reach the API. Open the Flask app on port 5000.");
+  }
+  if (response.ok && path === "/api/backup") return response.blob();
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Request failed.");
+  return result;
+}
+
+async function runAction(button, action) {
+  if (button.disabled) return;
+  button.disabled = true;
+  notice();
+  try {
+    await action();
+  } catch (error) {
+    notice(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function monthName(period, short = false) {
+  return new Date(period + "-01T00:00:00Z").toLocaleDateString("en-US", {
+    month: short ? "short" : "long", year: short ? undefined : "numeric", timeZone: "UTC"
+  });
+}
+
+async function loadMonth(period = selectedMonth) {
+  const number = ++requestNumber;
+  try {
+    const result = await api("/api/summary?period=" + encodeURIComponent(period));
+    if (number !== requestNumber) return;
+    data = result;
+    for (const c of data.categories) {
+      c.color = c.kind === "income" ? "#10B981" : colors[(c.id - 1) % colors.length];
+    }
+    selectedMonth = period;
+    sessionStorage.setItem("period", period);
+    byId("connection").textContent = "SQLite connected";
+    byId("connection").classList.add("online");
+    renderPage();
+    return true;
+  } catch (error) {
+    if (number !== requestNumber) return;
+    byId("connection").classList.remove("online");
+    byId("connection").textContent = "Connection unavailable";
+    notice(error.message, true);
+    if (location.port === "5500" || location.protocol === "file:") {
+      const link = document.createElement("a");
+      link.className = "lnk";
+      link.href = "http://127.0.0.1:5000/";
+      link.textContent = "Open the Flask dashboard";
+      byId("notice").replaceChildren("Live Server cannot access SQLite. ", link);
+    }
+  }
+}
+
+function changeMonth(offset) {
   const date = new Date(selectedMonth + "-01T00:00:00Z");
   date.setUTCMonth(date.getUTCMonth() + offset);
-  return date.toISOString().slice(0, 7);
+  notice();
+  loadMonth(date.toISOString().slice(0, 7));
 }
 
-function monthlySummary(month) {
-  const entries = transactions.filter(entry => entry.transaction_date.startsWith(month + "-"));
-  const totals = { income: 0, expense: 0 };
-  for (const entry of entries) {
-    totals[categoryFor(entry).kind] += entry.cents;
+function renderPage() {
+  const requested = location.hash.slice(1);
+  page = Object.hasOwn(pages, requested) ? requested : "dashboard";
+  const name = localStorage.getItem("displayName") || "Guest";
+  byId("heading").textContent = pages[page][0];
+  document.title = pages[page][0] + " · Personal Finance Tracker";
+  byId("profileName").textContent = name;
+  byId("avatar").textContent = name[0].toUpperCase();
+  byId("subtitle").textContent = page === "dashboard" && name !== "Guest"
+    ? "Welcome back, " + name + "." : pages[page][1];
+  for (const link of document.querySelectorAll("#nav a")) {
+    const active = link.hash === "#" + page;
+    link.classList.toggle("on", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   }
-  return { ...totals, entries };
-}
-
-function highlightSection() {
-  const section = location.hash || "#dashboard";
-  for (const link of document.querySelectorAll("#nav a[href]")) {
-    link.classList.toggle("on", link.hash === section);
+  for (const section of document.querySelectorAll("[data-pages]")) {
+    section.hidden = !section.dataset.pages.split(" ").includes(page);
   }
-}
-
-window.addEventListener("hashchange", highlightSection);
-highlightSection();
-
-byId("themeBtn").addEventListener("click", event => {
-  const dark = document.documentElement.dataset.theme !== "dark";
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  event.currentTarget.setAttribute("aria-pressed", String(dark));
-});
-
-function fillCategories() {
-  const matches = categories.filter(category => category.kind === typeInput.value);
-  categoryInput.replaceChildren(...matches.map(c => new Option(c.name, c.id)));
-}
-
-function openForm(entry = null) {
-  editing = entry;
-  form.reset();
-  amountInput.setCustomValidity("");
-  byId("dialogTitle").textContent = entry ? "Edit Transaction" : "New Transaction";
-  typeInput.value = entry ? categoryFor(entry).kind : "expense";
-  fillCategories();
-  if (entry) {
-    categoryInput.value = entry.category_id;
-    amountInput.value = (entry.cents / 100).toFixed(2);
-    byId("fDate").value = entry.transaction_date;
-    byId("fDesc").value = entry.description;
-  }
-  dialog.showModal();
-}
-
-byId("addBtn").addEventListener("click", () => openForm());
-byId("cancelBtn").addEventListener("click", () => dialog.close());
-typeInput.addEventListener("change", fillCategories);
-amountInput.addEventListener("input", () => amountInput.setCustomValidity(""));
-
-form.addEventListener("submit", event => {
-  event.preventDefault();
-  const cents = Math.round(amountInput.valueAsNumber * 100);
-  if (!Number.isSafeInteger(cents) || cents <= 0 || cents / 100 !== amountInput.valueAsNumber) {
-    amountInput.setCustomValidity("Enter a positive amount in whole cents.");
-  }
-  if (!form.reportValidity()) return;
-
-  const entry = {
-    category_id: Number(categoryInput.value),
-    transaction_date: byId("fDate").value,
-    description: byId("fDesc").value.trim(),
-    cents
-  };
-  if (categoryFor(entry)?.kind !== typeInput.value || !entry.description) return;
-
-  if (editing) {
-    Object.assign(editing, entry);
-  } else {
-    transactions.unshift(entry);
-  }
-  dialog.close();
-  selectedMonth = entry.transaction_date.slice(0, 7);
-  expanded = true;
-  renderDashboard();
-});
-
-function renderTransactions(entries) {
-  const body = byId("txTableBody");
-  body.replaceChildren();
-  viewAll.hidden = entries.length <= 4;
-  viewAll.textContent = expanded ? "Show Less" : "View All";
-  viewAll.setAttribute("aria-expanded", String(expanded));
-  if (!entries.length) {
-    const cell = body.insertRow().insertCell();
-    cell.colSpan = 5;
-    cell.textContent = "No transactions this month.";
+  byId("periodPicker").hidden = ["backup", "settings"].includes(page);
+  byId("monthLabel").textContent = monthName(selectedMonth);
+  byId("prevMonth").disabled = selectedMonth === "0001-01";
+  byId("nextMonth").disabled = selectedMonth === "9999-12";
+  if (!data) {
+    for (const section of document.querySelectorAll("[data-pages]")) section.hidden = true;
     return;
   }
 
-  entries.sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
-  for (const entry of entries.slice(0, expanded ? entries.length : 4)) {
-    const category = categoryFor(entry);
-    const income = category.kind === "income";
+  byId("setup").hidden = data.categories.length > 0 || page === "backup";
+  byId("addBtn").disabled = false;
+  const alerts = data.budgets.filter(b => b.over_budget).length;
+  byId("alerts").hidden = alerts === 0;
+  byId("alerts").textContent = alerts;
+  byId("bell").title = alerts + " over-budget categories";
+  byId("bell").setAttribute("aria-label", "Budget alerts, " + byId("bell").title);
+  if (page === "dashboard" || page === "reports") renderSummary();
+  if (page === "dashboard" || page === "transactions") {
+    updateCategoryFilter();
+    renderTransactions();
+  }
+  if (page === "budgets") renderBudgets();
+  if (page === "settings") renderSettings();
+}
+
+window.addEventListener("hashchange", () => {
+  if (data) notice();
+  renderPage();
+  window.scrollTo(0, 0);
+});
+document.querySelector(".skip").onclick = event => {
+  event.preventDefault();
+  byId("view").focus();
+};
+byId("prevMonth").onclick = () => changeMonth(-1);
+byId("nextMonth").onclick = () => changeMonth(1);
+byId("starter").onclick = event => runAction(event.currentTarget, async () => {
+  await api("/api/categories/starter", "POST", {});
+  if (await loadMonth()) feedback("Starter categories added.");
+});
+
+let pickerYear;
+function drawMonthPicker() {
+  byId("pickerYear").textContent = pickerYear;
+  byId("prevYear").disabled = pickerYear <= 1;
+  byId("nextYear").disabled = pickerYear >= 9999;
+  const grid = byId("monthGrid");
+  grid.replaceChildren();
+  for (let i = 1; i <= 12; i++) {
+    const key = String(pickerYear).padStart(4, "0") + "-" + String(i).padStart(2, "0");
+    const button = document.createElement("button");
+    button.textContent = monthName(key, true);
+    button.setAttribute("aria-pressed", String(key === selectedMonth));
+    button.onclick = () => selectMonth(key);
+    grid.append(button);
+  }
+}
+
+function selectMonth(key) {
+  byId("monthDlg").close();
+  notice();
+  loadMonth(key);
+}
+
+byId("chooseMonth").onclick = () => {
+  pickerYear = Number(selectedMonth.slice(0, 4));
+  drawMonthPicker();
+  byId("monthDlg").showModal();
+};
+byId("prevYear").onclick = () => { pickerYear--; drawMonthPicker(); };
+byId("nextYear").onclick = () => { pickerYear++; drawMonthPicker(); };
+byId("closeMonth").onclick = () => byId("monthDlg").close();
+byId("currentMonth").onclick = () => selectMonth(localDate.slice(0, 7));
+
+function fillSelect(select, kind) {
+  const selected = select.value;
+  const options = data.categories.filter(c => c.kind === kind);
+  select.replaceChildren(...options.map(c => new Option(c.name, c.id)));
+  if (options.some(c => String(c.id) === selected)) select.value = selected;
+  if (!options.length) select.add(new Option("Add a category in Settings", ""));
+  return options.length > 0;
+}
+
+function showCategoryField() {
+  const creating = categoryInput.value === "new";
+  byId("newCategoryField").hidden = !creating;
+  byId("newCategoryName").required = creating;
+}
+
+function chooseType(kind) {
+  entryKind = kind;
+  for (const button of typeButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.kind === kind));
+  }
+  const options = data.categories.filter(category => category.kind === kind);
+  categoryInput.replaceChildren(...options.map(c => new Option(c.name, c.id)));
+  categoryInput.add(new Option("+ New category", "new"));
+  showCategoryField();
+}
+
+for (const button of typeButtons) {
+  button.onclick = () => {
+    if (entryKind !== button.dataset.kind) chooseType(button.dataset.kind);
+  };
+}
+categoryInput.onchange = () => {
+  showCategoryField();
+  if (categoryInput.value === "new") byId("newCategoryName").focus();
+};
+
+function openForm(entry = null, preferredKind = null) {
+  editingId = entry?.id;
+  form.reset();
+  byId("formError").hidden = true;
+  byId("dialogTitle").textContent = entry ? "Edit transaction" : "Add transaction";
+  byId("saveEntry").textContent = entry ? "Save changes" : "Save transaction";
+  chooseType(entry?.type || preferredKind || "expense");
+  const defaultDate = localDate.startsWith(selectedMonth) ? localDate : selectedMonth + "-01";
+  byId("fDate").value = entry?.transaction_date || defaultDate;
+  if (entry) {
+    categoryInput.value = entry.category_id;
+    amountInput.value = entry.amount.toFixed(2);
+    byId("fDesc").value = entry.description;
+  }
+  dialog.showModal();
+  amountInput.focus();
+}
+
+byId("addBtn").onclick = () => openForm();
+byId("cancelBtn").onclick = () => dialog.close();
+byId("closeEntry").onclick = () => dialog.close();
+dialog.oncancel = event => {
+  if (form.inert) event.preventDefault();
+};
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (form.inert) return;
+  const save = byId("saveEntry");
+  const label = save.textContent;
+  form.inert = true;
+  save.textContent = "Saving…";
+  try {
+    await runAction(save, saveTransaction);
+  } finally {
+    form.inert = false;
+    save.textContent = label;
+  }
+};
+
+async function saveTransaction() {
+  const entry = {
+    transaction_date: byId("fDate").value,
+    description: byId("fDesc").value.trim(),
+    type: entryKind,
+    amount: amountInput.value
+  };
+  if (categoryInput.value === "new") {
+    const name = byId("newCategoryName").value.trim();
+    if (!name) throw new Error("Enter a name for your new category.");
+    const created = await api("/api/categories", "POST", { name, kind: entryKind });
+    data.categories.push({ id: created.id, name, kind: entryKind });
+    chooseType(entryKind);
+    categoryInput.value = created.id;
+  }
+  entry.category_id = Number(categoryInput.value);
+  const path = editingId ? "/api/transactions/" + editingId : "/api/transactions";
+  await api(path, editingId ? "PUT" : "POST", entry);
+  const period = entry.transaction_date.slice(0, 7);
+  if (!editingId || period !== selectedMonth) clearFilters();
+  const refreshed = await loadMonth(period);
+  dialog.close();
+  if (refreshed) feedback(editingId ? "Transaction updated." : "Transaction saved.");
+  else notice("Transaction saved. Reload the page to see your changes.", true);
+}
+
+function clearFilters() {
+  byId("search").value = "";
+  byId("filterType").value = "";
+  byId("filterCategory").value = "";
+  byId("sort").value = "newest";
+}
+
+function updateCategoryFilter() {
+  const select = byId("filterCategory");
+  const selected = select.value;
+  const kind = byId("filterType").value;
+  const categories = data.categories.filter(c => !kind || c.kind === kind);
+  select.replaceChildren(new Option("All categories", ""),
+    ...categories.map(c => new Option(c.name, c.id)));
+  if (categories.some(c => String(c.id) === selected)) select.value = selected;
+}
+
+function renderTransactions() {
+  const body = byId("txTableBody");
+  const recent = page === "dashboard";
+  byId("filters").hidden = recent;
+  byId("viewAll").hidden = !recent || !data.transactions.length;
+  body.replaceChildren();
+
+  const search = byId("search").value.toLowerCase().trim();
+  const type = byId("filterType").value;
+  const categoryId = Number(byId("filterCategory").value);
+  const order = byId("sort").value;
+  byId("resetFilters").hidden = !search && !type && !categoryId && order === "newest";
+  const entries = recent ? data.transactions.slice(0, 4) : data.transactions.filter(entry => {
+    const category = data.categories.find(c => c.id === entry.category_id);
+    return (!type || entry.type === type) &&
+      (!categoryId || entry.category_id === categoryId) &&
+      (entry.description + " " + category.name).toLowerCase().includes(search);
+  });
+  if (!recent) {
+    if (order === "oldest") entries.reverse();
+    if (order === "largest") entries.sort((a, b) => b.amount - a.amount);
+    if (order === "smallest") entries.sort((a, b) => a.amount - b.amount);
+  }
+  byId("tableTitle").textContent = recent ? "Recent transactions" :
+    entries.length + (entries.length === 1 ? " transaction" : " transactions");
+  byId("entryTable").hidden = !entries.length;
+  byId("tableEmpty").hidden = !!entries.length;
+  if (!entries.length) {
+    const filtered = data.transactions.length > 0;
+    byId("emptyTitle").textContent = filtered ? "No matches" : "No transactions yet";
+    byId("emptyCopy").textContent = filtered ? "Try a different search or filter." :
+      "Add income or an expense for " + monthName(selectedMonth) + ".";
+    byId("emptyAction").textContent = filtered ? "Clear filters" : "+ Add transaction";
+    byId("emptyAction").onclick = () => {
+      if (filtered) {
+        clearFilters();
+        updateCategoryFilter();
+        renderTransactions();
+      } else openForm();
+    };
+    return;
+  }
+  for (const entry of entries) {
+    const category = data.categories.find(c => c.id === entry.category_id);
+    const income = entry.type === "income";
     const row = byId("transactionRow").content.querySelector("tr").cloneNode(true);
-    row.cells[0].textContent = new Date(entry.transaction_date).toLocaleDateString(
+    row.querySelector(".date").textContent = new Date(entry.transaction_date).toLocaleDateString(
       "en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }
     );
     row.querySelector(".tag b").style.background = category.color;
     row.querySelector(".tag").append(category.name);
-    row.cells[2].textContent = entry.description;
-    row.cells[3].textContent = (income ? "+" : "-") + usd.format(entry.cents / 100);
+    const entryIcon = row.querySelector(".entry-icon");
+    entryIcon.classList.add(entry.type);
+    entryIcon.append(document.querySelector(income ? ".chip.income svg" : ".chip.expense svg").cloneNode(true));
+    row.querySelector(".description span:last-child").textContent = entry.description || category.name;
+    row.cells[3].textContent = (income ? "+" : "-") + usd.format(entry.amount);
     row.cells[3].classList.add(income ? "pos" : "neg");
     row.querySelector(".edit").onclick = () => openForm(entry);
-    row.querySelector(".delete").onclick = () => {
-      if (!confirm("Remove this transaction from the demo?")) return;
-      transactions.splice(transactions.indexOf(entry), 1);
-      renderDashboard();
+    row.querySelector(".delete").onclick = event => {
+      if (!confirm("Delete " + (entry.description || category.name) + " (" + usd.format(entry.amount) + ")?")) return;
+      runAction(event.currentTarget, async () => {
+        await api("/api/transactions/" + entry.id, "DELETE");
+        if (await loadMonth()) feedback("Transaction deleted.");
+      });
     };
     body.append(row);
   }
 }
+byId("search").oninput = renderTransactions;
+byId("filterType").onchange = () => {
+  updateCategoryFilter();
+  renderTransactions();
+};
+byId("filterCategory").onchange = renderTransactions;
+byId("sort").onchange = renderTransactions;
+byId("resetFilters").onclick = () => {
+  clearFilters();
+  updateCategoryFilter();
+  renderTransactions();
+};
 
-function showAmount(id, cents) {
-  byId(id).textContent = usd.format(cents / 100);
-  const riel = cents * (demoKhrPerDollar / 100);
-  byId(id + "Khr").textContent = "៛" + riel.toLocaleString("en-US");
+function showAmount(id, amount) {
+  byId(id).textContent = usd.format(amount);
+  byId(id).classList.toggle("long", byId(id).textContent.length > 11);
+  const rate = Number(localStorage.getItem("exchangeRate") || 4000);
+  byId(id + "Khr").textContent = "៛" + Math.round(amount * rate).toLocaleString("en-US");
 }
 
 function showChange(id, current, previous) {
   const badge = byId(id);
-  badge.hidden = previous === 0;
-  if (previous === 0) return;
+  badge.hidden = !Number(previous);
+  if (badge.hidden) return;
   const percent = (current - previous) / previous * 100;
   badge.textContent = (percent > 0 ? "+" : "") + percent.toFixed(1) + "%";
+  const favorable = id === "incomeChange" ? percent >= 0 : percent <= 0;
+  badge.classList.toggle("pos", favorable);
+  badge.classList.toggle("neg", !favorable);
   badge.title = "Compared with the previous month";
 }
 
-function renderDashboard() {
-  const { income, expense, entries } = monthlySummary(selectedMonth);
-  const previous = monthlySummary(monthAt(-1));
-  byId("monthLabel").textContent = new Date(selectedMonth + "-01").toLocaleDateString(
-    "en-US", { month: "long", year: "numeric", timeZone: "UTC" }
-  );
-  byId("prevMonth").disabled = selectedMonth === "0001-01";
-  byId("nextMonth").disabled = selectedMonth === "9999-12";
-  showAmount("totalIncome", income);
-  showAmount("totalExpenses", expense);
-  showAmount("netBalance", income - expense);
-  showChange("incomeChange", income, previous.income);
-  showChange("expenseChange", expense, previous.expense);
-  const rate = income ? (income - expense) / income * 100 : 0;
+function renderSummary() {
+  const month = data.history.at(-1);
+  const previous = data.history.at(-2);
+  showAmount("totalIncome", month.income);
+  showAmount("totalExpenses", month.expenses);
+  showAmount("netBalance", month.net_balance);
+  showChange("incomeChange", month.income, previous?.income);
+  showChange("expenseChange", month.expenses, previous?.expenses);
+  const rate = month.savings_rate * 100;
   byId("savingsRate").textContent = rate.toFixed(1) + "%";
+  byId("savingsRate").classList.toggle("long", byId("savingsRate").textContent.length > 7);
+  byId("savingsRing").style.display = rate > 0 ? "" : "none";
   byId("savingsRing").setAttribute("stroke-dasharray", Math.max(rate, 0) + " 100");
 
-  const months = Array.from({ length: 6 }, (_, index) => {
-    const month = monthAt(index - 5);
-    const totals = monthlySummary(month);
-    const label = new Date(month + "-01").toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
-    return { label, income: totals.income / 100, expense: totals.expense / 100 };
-  });
-  const spending = categories.filter(c => c.kind === "expense").map(category => {
-    const cents = entries.filter(entry => entry.category_id === category.id)
-      .reduce((sum, entry) => sum + entry.cents, 0);
-    return { ...category, amount: cents / 100 };
-  });
-  renderCashFlow(months);
-  renderCategoryDonut(spending.filter(c => c.amount > 0));
-  renderTransactions(entries);
-}
+  renderCashFlow(data.history.map(m => ({
+    label: monthName(m.period, true), income: Number(m.income), expense: Number(m.expenses)
+  })));
+  renderCategoryDonut(data.categories.map(c => ({
+    ...c, amount: Number(data.spending[c.id] || 0)
+  })).filter(c => c.amount > 0).sort((a, b) => b.amount - a.amount));
 
-function changeMonth(offset) {
-  selectedMonth = monthAt(offset);
-  expanded = false;
-  renderDashboard();
+  const body = byId("reportBody");
+  body.replaceChildren();
+  for (const m of [...data.history].reverse()) {
+    const row = body.insertRow();
+    row.insertCell().textContent = monthName(m.period);
+    for (const value of [m.income, m.expenses, m.net_balance]) {
+      const cell = row.insertCell();
+      cell.className = "r";
+      cell.textContent = usd.format(value);
+    }
+    const rateCell = row.insertCell();
+    rateCell.className = "r";
+    rateCell.textContent = (m.savings_rate * 100).toFixed(1) + "%";
+  }
 }
-
-byId("prevMonth").onclick = () => changeMonth(-1);
-byId("nextMonth").onclick = () => changeMonth(1);
-viewAll.onclick = () => {
-  expanded = !expanded;
-  renderTransactions(monthlySummary(selectedMonth).entries);
-};
 
 function renderCashFlow(months) {
   const container = byId("cashFlowChart");
   const rawMax = Math.max(0, ...months.flatMap(m => [m.income, m.expense]));
-  if (!rawMax) {
-    container.textContent = "No cash flow in this period.";
-    return;
-  }
-  // Round up to a power-of-ten interval and keep all four ticks on whole cents.
-  const interval = Math.max(1, 10 ** Math.floor(Math.log10(rawMax)));
-  const maxVal = Math.ceil(rawMax / interval) * interval;
+  const interval = Math.max(1, 10 ** Math.floor(Math.log10(rawMax || 1)));
+  const maxVal = rawMax ? Math.ceil(rawMax / interval) * interval : 1;
 
-  const chartLeft = 65;
+  const chartLeft = 90;
   const chartBottom = 196;
   const chartHeight = 176;
   const groupWidth = (590 - chartLeft) / months.length;
-  const barWidth = 28;
+  const barWidth = 21;
 
   let svg = `<svg viewBox="0 0 600 230" width="100%">`;
 
@@ -256,11 +482,13 @@ function renderCashFlow(months) {
   for (let step = 0; step <= 4; step++) {
     const val = (maxVal / 4) * step;
     const y = chartBottom - (step / 4) * chartHeight;
-    const label = "$" + val.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    const label = rawMax || !step ? "$" + val.toLocaleString("en-US", {
+      notation: "compact", maximumFractionDigits: val >= 1000 ? 1 : 2
+    }) : "";
 
     svg += `
-      <line x1="${chartLeft}" x2="590" y1="${y}" y2="${y}" stroke="var(--line)" />
-      <text x="${chartLeft - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${label}</text>
+      <line x1="${chartLeft}" x2="590" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="4 4" />
+      <text x="${chartLeft - 8}" y="${y + 4}" text-anchor="end" font-size="13" fill="var(--mut)">${label}</text>
     `;
   }
 
@@ -271,11 +499,11 @@ function renderCashFlow(months) {
     const expHeight = (m.expense / maxVal) * chartHeight;
 
     svg += `
-      <rect class="bar-rect" x="${center - barWidth - 2}" y="${chartBottom - incHeight}" width="${barWidth}" height="${incHeight}" rx="8" fill="var(--bar)"
+      <rect class="bar-rect" x="${center - barWidth - 2}" y="${chartBottom - incHeight}" width="${barWidth}" height="${incHeight}" rx="5" fill="var(--bar)"
         data-tip="${m.label} Income: ${usd.format(m.income)}" />
-      <rect class="bar-rect" x="${center + 2}" y="${chartBottom - expHeight}" width="${barWidth}" height="${expHeight}" rx="8" fill="#6366F1"
+      <rect class="bar-rect" x="${center + 2}" y="${chartBottom - expHeight}" width="${barWidth}" height="${expHeight}" rx="5" fill="var(--out)"
         data-tip="${m.label} Expenses: ${usd.format(m.expense)}" />
-      <text x="${center}" y="220" text-anchor="middle" font-size="12" fill="var(--mut)">${m.label}</text>
+      <text x="${center}" y="220" text-anchor="middle" font-size="13" fill="var(--mut)">${m.label}</text>
     `;
   });
 
@@ -283,32 +511,42 @@ function renderCashFlow(months) {
 
   container.innerHTML = svg;
 
+  if (!rawMax) {
+    const empty = document.createElement("span");
+    empty.className = "empty-label";
+    empty.textContent = "No cash flow in this period";
+    container.append(empty);
+    return;
+  }
+
   // Keep the tooltip inside the visible part of a scrollable chart.
   const tip = document.getElementById("barTip");
   container.querySelectorAll(".bar-rect").forEach(bar => {
-    bar.addEventListener("mousemove", e => {
+    if (Number(bar.getAttribute("height")) === 0) return;
+    bar.setAttribute("tabindex", "0");
+    bar.setAttribute("aria-label", bar.dataset.tip);
+    function showTip(e) {
       const rect = container.getBoundingClientRect();
       tip.textContent = bar.dataset.tip;
       const halfWidth = tip.offsetWidth / 2;
-      const x = Math.max(halfWidth, Math.min(e.clientX - rect.left, rect.width - halfWidth));
+      const barRect = bar.getBoundingClientRect();
+      const anchorX = e.clientX ?? barRect.left + barRect.width / 2;
+      const anchorY = e.clientY ?? barRect.top;
+      const x = Math.max(halfWidth, Math.min(anchorX - rect.left, rect.width - halfWidth));
       tip.style.left = `${container.scrollLeft + x}px`;
-      tip.style.top = `${Math.max(tip.offsetHeight * 1.2, e.clientY - rect.top)}px`;
+      tip.style.top = `${Math.max(tip.offsetHeight * 1.2, anchorY - rect.top)}px`;
       tip.classList.add("show");
-    });
-
-    bar.addEventListener("mouseleave", () => {
-      tip.classList.remove("show");
-    });
+    }
+    bar.addEventListener("pointermove", showTip);
+    bar.addEventListener("focus", showTip);
+    bar.addEventListener("pointerleave", () => tip.classList.remove("show"));
+    bar.addEventListener("blur", () => tip.classList.remove("show"));
   });
 }
 
 function renderCategoryDonut(categories) {
   const container = byId("categoryChart");
   const total = categories.reduce((sum, c) => sum + c.amount, 0);
-  if (!total) {
-    container.textContent = "No expenses this month.";
-    return;
-  }
   const circumference = 2 * Math.PI * 64; // Radius = 64
   let offset = 0;
 
@@ -325,25 +563,177 @@ function renderCategoryDonut(categories) {
   container.innerHTML = `
     <svg width="180" height="180" viewBox="0 0 180 180">
       <g transform="rotate(-90 90 90)" fill="none" stroke-width="22">
-        <circle cx="90" cy="90" r="64" stroke="var(--trk)" />
+        <circle cx="90" cy="90" r="64" stroke="var(--track)" stroke-dasharray="${total ? 'none' : '61 6'}" />
         ${arcs}
       </g>
-      <text x="90" y="86" text-anchor="middle" font-size="12" fill="var(--mut)">Spent</text>
-      <text x="90" y="106" text-anchor="middle" font-size="20" font-weight="700" fill="var(--tx)">${usd.format(total)}</text>
+      <text x="90" y="86" text-anchor="middle" font-size="13" fill="var(--mut)">Spent</text>
+      <text x="90" y="106" text-anchor="middle" font-size="${Math.min(21, 195 / usd.format(total).length)}" font-weight="700" fill="var(--tx)">${usd.format(total)}</text>
     </svg>
     <div class="leg"></div>
   `;
 
   const legend = container.querySelector(".leg");
+  if (!total) {
+    legend.className = "donut-copy";
+    const heading = document.createElement("h3");
+    heading.textContent = "No expenses yet";
+    const copy = document.createElement("p");
+    copy.textContent = "See how your spending adds up by category.";
+    const add = document.createElement("button");
+    add.className = "lnk";
+    add.textContent = "+ Add expense";
+    add.onclick = () => openForm(null, "expense");
+    legend.append(heading, copy, add);
+  }
   for (const category of categories) {
     const item = document.createElement("div");
     const dot = document.createElement("b");
     dot.style.background = category.color;
     const share = document.createElement("span");
     share.textContent = (category.amount / total * 100).toFixed(1) + "%";
+    item.title = usd.format(category.amount);
     item.append(dot, category.name, share);
     legend.append(item);
   }
 }
 
-renderDashboard();
+
+function fillBudgetLimit() {
+  const id = Number(byId("budgetCategory").value);
+  const budget = data.budgets.find(b => b.category_id === id);
+  byId("budgetLimit").value = budget ? budget.limit_amount.toFixed(2) : "";
+}
+
+function renderBudgets() {
+  const list = byId("budgetList");
+  list.replaceChildren();
+  const available = fillSelect(byId("budgetCategory"), "expense");
+  byId("budgetForm").querySelector("button").disabled = !available;
+  fillBudgetLimit();
+  if (!data.budgets.length) list.textContent = "Choose an expense category and set your first monthly limit to see spending here.";
+  for (const budget of data.budgets) {
+    const item = document.createElement("div");
+    item.classList.toggle("over", budget.over_budget);
+    const title = document.createElement("strong");
+    title.textContent = budget.category_name;
+    const spent = document.createElement("p");
+    spent.textContent = usd.format(budget.spent) + " of " + usd.format(budget.limit_amount);
+    const bar = document.createElement("progress");
+    bar.max = budget.limit_amount;
+    bar.value = Number(budget.spent);
+    bar.setAttribute("aria-label", budget.category_name);
+    const details = document.createElement("div");
+    details.className = "inline";
+    const remaining = document.createElement("span");
+    remaining.className = budget.over_budget ? "neg" : "pos";
+    remaining.textContent = usd.format(Math.abs(budget.remaining)) +
+      (budget.over_budget ? " over budget" : " left");
+    const edit = document.createElement("button");
+    edit.className = "lnk";
+    edit.textContent = "Edit";
+    edit.onclick = () => {
+      byId("budgetCategory").value = budget.category_id;
+      fillBudgetLimit();
+      byId("budgetLimit").focus();
+    };
+    const remove = document.createElement("button");
+    remove.className = "lnk";
+    remove.textContent = "Remove";
+    remove.onclick = () => {
+      if (!confirm("Remove this month's limit for " + budget.category_name + "?")) return;
+      runAction(remove, async () => {
+        await api("/api/budgets/" + budget.id, "DELETE");
+        if (await loadMonth()) feedback("Budget removed.");
+      });
+    };
+    details.append(remaining, edit, remove);
+    item.append(title, spent, bar, details);
+    list.append(item);
+  }
+}
+
+byId("budgetCategory").onchange = fillBudgetLimit;
+byId("budgetForm").onsubmit = event => {
+  event.preventDefault();
+  runAction(event.submitter, async () => {
+    await api("/api/budgets", "POST", {
+      period: selectedMonth,
+      category_id: Number(byId("budgetCategory").value),
+      limit_amount: byId("budgetLimit").value
+    });
+    if (await loadMonth()) feedback("Budget saved.");
+  });
+};
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  byId("themeBtn").setAttribute("aria-pressed", String(theme === "dark"));
+  byId("theme").value = theme;
+  localStorage.setItem("theme", theme);
+}
+
+byId("themeBtn").onclick = () => {
+  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+};
+
+function renderSettings() {
+  byId("displayName").value = localStorage.getItem("displayName") || "Guest";
+  byId("exchangeRate").value = localStorage.getItem("exchangeRate") || 4000;
+  const list = byId("categoryList");
+  list.replaceChildren();
+  for (const category of data.categories) {
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = category.name + " · " + category.kind;
+    list.append(tag);
+  }
+}
+
+byId("settingsForm").onsubmit = event => {
+  event.preventDefault();
+  const name = byId("displayName").value.trim();
+  if (!name) return notice("Enter a display name.", true);
+  localStorage.setItem("displayName", name);
+  localStorage.setItem("exchangeRate", byId("exchangeRate").value);
+  setTheme(byId("theme").value);
+  renderPage();
+  feedback("Preferences saved.");
+};
+
+byId("categoryForm").onsubmit = event => {
+  event.preventDefault();
+  runAction(event.submitter, async () => {
+    await api("/api/categories", "POST", {
+      name: byId("categoryName").value.trim(),
+      kind: byId("categoryKind").value
+    });
+    byId("categoryName").value = "";
+    if (await loadMonth()) feedback("Category added.");
+  });
+};
+
+byId("download").onclick = event => runAction(event.currentTarget, async () => {
+  const file = await api("/api/backup");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = "finance-" + localDate + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
+byId("restoreForm").onsubmit = event => {
+  event.preventDefault();
+  const file = byId("restoreFile").files[0];
+  if (!file || !confirm("Replace ALL categories, transactions and budgets with this backup?")) return;
+  runAction(event.submitter, async () => {
+    const counts = await api("/api/restore", "POST", await file.text());
+    byId("restoreForm").reset();
+    notice("Restored " + counts.transactions + " transactions, " + counts.budgets +
+      " budgets and " + counts.categories + " categories.");
+    await loadMonth();
+  });
+};
+
+setTheme(localStorage.getItem("theme") || "light");
+renderPage();
+loadMonth();

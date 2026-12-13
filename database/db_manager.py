@@ -156,6 +156,19 @@ class DatabaseManager:
                 "SELECT id, name, kind FROM categories ORDER BY name"
             ).fetchall()
 
+    def add_starter_categories(self) -> None:
+        categories = [
+            ("Food", "expense"), ("Housing", "expense"), ("Utilities", "expense"),
+            ("Transport", "expense"), ("Entertainment", "expense"),
+            ("Shopping", "expense"), ("Salary", "income"), ("Freelance", "income"),
+        ]
+        with closing(self.connect()) as connection, connection:
+            connection.executemany(
+                "INSERT INTO categories (name, kind) VALUES (?, ?) "
+                "ON CONFLICT(name) DO NOTHING",
+                categories,
+            )
+
     @staticmethod
     def _validate_category_type(
         connection: sqlite3.Connection, category_id: int, expected_kind: str
@@ -302,6 +315,12 @@ class DatabaseManager:
                 """,
                 (category_id, period, limit_amount),
             )
+
+    def delete_budget(self, budget_id: int) -> bool:
+        budget_id = _normalize_positive_id(budget_id, "Budget ID")
+        with closing(self.connect()) as connection, connection:
+            cursor = connection.execute("DELETE FROM budgets WHERE id = ?", (budget_id,))
+            return cursor.rowcount == 1
 
     def list_budgets(self, period: str | None = None) -> list[sqlite3.Row]:
         query = """

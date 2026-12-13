@@ -21,15 +21,7 @@ class JSONHandler:
 
         self.database_manager = database_manager
 
-    def export_to_json(self, file_path: str | Path) -> Path:
-        path = Path(file_path)
-        database_path = Path(self.database_manager.db_path)
-        if path.resolve() == database_path.resolve() or (
-            path.exists() and path.samefile(database_path)
-        ):
-            raise ValueError("Cannot overwrite the active database with a backup.")
-        path.parent.mkdir(parents=True, exist_ok=True)
-
+    def backup_data(self) -> dict:
         backup = {
             "version": 1,
             "categories": [
@@ -51,6 +43,17 @@ class JSONHandler:
 
         # Check older data before replacing a usable backup.
         self._validate_backup(backup)
+        return backup
+
+    def export_to_json(self, file_path: str | Path) -> Path:
+        path = Path(file_path)
+        database_path = Path(self.database_manager.db_path)
+        if path.resolve() == database_path.resolve() or (
+            path.exists() and path.samefile(database_path)
+        ):
+            raise ValueError("Cannot overwrite the active database with a backup.")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        backup = self.backup_data()
         backup_file = NamedTemporaryFile(
             mode="w", encoding="utf-8", dir=path.parent, delete=False
         )
@@ -71,7 +74,9 @@ class JSONHandler:
         """Replace all current database records with the contents of a backup."""
         with Path(file_path).open("r", encoding="utf-8") as backup_file:
             backup = json.load(backup_file, parse_float=Decimal)
+        return self.restore_data(backup)
 
+    def restore_data(self, backup: dict) -> dict[str, int]:
         categories, transactions, budgets = self._validate_backup(backup)
 
         with closing(self.database_manager.connect()) as connection, connection:

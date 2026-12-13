@@ -1,251 +1,332 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Personal Finance Tracker</title>
-    <!-- load Inter Font from Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <!-- Link Your Stylesheet -->
-    <link rel="stylesheet" href="../static/style.css" />
+    <link rel="stylesheet" href="../static/style.css">
 </head>
 <body>
-    <div class="app" id="dashboard">
-        <!-- 3 Soft Glowing Background Orbs -->
-        <div class="orb orb-1"></div>
-        <div class="orb orb-2"></div>
-        <div class="orb orb-3"></div>
-
-        <!-- Centered Page Wrapper -->
-        <div class="wrap">
-
-            <!-- Top Glass Navigation Bar -->
-            <header class="glass bar">
-
-                <!-- Left: Brand Logo & Title -->
-                <div class="brand">
-                    <div class="logo">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                            <path d="M6 19v-6M12 19V5M18 19v-9" />
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="brand-title">Personal Finance Tracker</div>
-                        <div class="sub">ITC Finance</div>
-                    </div>
-                </div>
-
-                <!-- Center: Pill Navigation Links -->
-                <nav class="pill" id="nav" aria-label="Main">
-                    <a href="#dashboard" class="on">Dashboard</a>
-                    <a href="#transactions">Transactions</a>
-                    <a aria-disabled="true" title="Unavailable in this demo">Budgets</a>
-                    <a href="#reports">Reports</a>
-                    <a aria-disabled="true" title="Unavailable in this demo">Backup</a>
-                    <a aria-disabled="true" title="Unavailable in this demo">Settings</a>
-                </nav>
-
-                <!-- Right: Action Buttons & Avatar -->
-                <div class="acts">
-                    <!-- Notification Bell -->
-                    <a class="ib" aria-disabled="true" title="Unavailable in this demo" id="bell" aria-label="Notifications">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0" />
-                        </svg>
-                    </a>
-
-                    <!-- Dark Mode Moon Toggle -->
-                    <button type="button" class="ib" id="themeBtn" aria-pressed="false" aria-label="Toggle dark mode">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z" />
-                        </svg>
-                    </button>
-
-                    <!-- Add Transaction & Avatar -->
-                    <button class="cta" id="addBtn">+ Add Transaction</button>
-                    <a class="av" aria-disabled="true" title="Demo account">R</a>
-                </div>
-            </header>
-
-            <!-- Dashboard -->
-            <main id="view">
-
-                <!-- Page Header + Month Switcher -->
-                <div class="ph">
-                    <div>
-                        <h1>Welcome back, User</h1>
-                        <div class="sub">Demo data · Changes reset on refresh.</div>
-                    </div>
-                    <div class="seg">
-                        <button type="button" id="prevMonth" aria-label="Previous month">&lt;</button>
-                        <span class="ml" id="monthLabel" aria-live="polite"></span>
-                        <button type="button" id="nextMonth" aria-label="Next month">&gt;</button>
-                    </div>
-                </div>
-
-                <!-- 4 KPI Stat Cards -->
-                <section class="stats">
-
-                    <!-- Card 1: Total Income -->
-                    <div class="glass pad">
-                        <div class="lbl">
-                            <span class="chip pos">↗</span>
-                            Total Income
-                            <span class="badge pos" id="incomeChange"></span>
-                        </div>
-                        <div class="big" id="totalIncome"></div>
-                        <div class="sub" id="totalIncomeKhr"></div>
-                    </div>
-
-                    <!-- Card 2: Total Expenses -->
-                    <div class="glass pad">
-                        <div class="lbl">
-                            <span class="chip neg">↘</span>
-                            Total Expenses
-                            <span class="badge neg" id="expenseChange"></span>
-                        </div>
-                        <div class="big" id="totalExpenses"></div>
-                        <div class="sub" id="totalExpensesKhr"></div>
-                    </div>
-
-                    <!-- Card 3: Net Balance (Rose-Red Hero Card) -->
-                    <div class="glass pad hero">
-                        <div class="lbl">
-                            <span class="chip">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-3v3M17 14h2" />
-                                </svg>
-                            </span>
-                            Net Balance
-                        </div>
-                        <div class="big" id="netBalance"></div>
-                        <div class="sub" id="netBalanceKhr"></div>
-                    </div>
-
-                    <!-- Card 4: Savings Rate + Circular Ring -->
-                    <div class="glass pad">
-                        <div class="lbl">Savings Rate</div>
-                        <div class="ring-row">
-                            <div class="big" id="savingsRate"></div>
-                            <svg width="64" height="64" viewBox="0 0 64 64">
-                                <circle cx="32" cy="32" r="26" fill="none" stroke="var(--trk)" stroke-width="8" />
-                                <circle cx="32" cy="32" r="26" fill="none" stroke="var(--bar)" stroke-width="8" stroke-linecap="round" id="savingsRing" pathLength="100" transform="rotate(-90 32 32)" />
-                            </svg>
-                        </div>
-                        <div class="sub">of income saved</div>
-                    </div>
-                </section>
-
-                <!-- MIDDLE ROW: CASH FLOW & CATEGORY SPENDING -->
-                <section class="two" id="reports">
-
-                    <!-- Left Card: Cash Flow -->
-                    <div class="glass pad">
-                        <div class="hd">
-                            <h2 class="h">Cash Flow</h2>
-                            <div class="legend-row">
-                                <span><b class="dot" style="background: var(--bar);"></b> Income</span>
-                                <span><b class="dot" style="background: #6366f1;"></b> Expenses</span>
-                            </div>
-                        </div>
-                        <!-- JavaScript will draw the bar chart -->
-                        <div id="cashFlowChart" class="chart-box"></div>
-                    </div>
-
-                    <!-- Right Card: Category Spending -->
-                    <div class="glass pad">
-                        <div class="hd">
-                            <h2 class="h">Category Spending</h2>
-                        </div>
-                        <!-- JavaScript will draw the donut chart here -->
-                        <div id="categoryChart" class="donut-wrap"></div>
-                    </div>
-                </section>
-
-                <!-- BOTTOM ROW: RECENT TRANSACTIONS -->
-                <section class="glass pad" id="transactions">
-                    <div class="hd">
-                        <h2 class="h">Recent Transactions</h2>
-                        <button type="button" class="lnk" id="viewAll" aria-expanded="false" aria-controls="txTableBody">View All</button>
-                    </div>
-
-                    <div class="tw">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Category</th>
-                                    <th>Description</th>
-                                    <th class="r">Amount</th>
-                                    <th class="r">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="txTableBody"></tbody>
-                        </table>
-                    </div>
-                </section>
-
-            </main>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M3 4a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z M14 4a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1z M3 15a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z M14 15a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1z"/></symbol>
+        <symbol id="i-transactions" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4M20 7l-4 4M4 17l4-4"/></symbol>
+        <symbol id="i-budgets" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9zM15 2.6a9 9 0 0 1 6.4 6.4H15z"/></symbol>
+        <symbol id="i-reports" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16M8 15v-5m5 5V4m5 11V8"/></symbol>
+        <symbol id="i-backup" viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-1-9.9 6.5 6.5 0 0 1 12.6 1.4A4.3 4.3 0 0 1 18 18M12 21V11m-4 4 4-4 4 4"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.5 4 10 2h4l.5 2 2 1.2 2.2-.5 2 3.5-1.5 1.6v4.4l1.5 1.6-2 3.5-2.2-.5-2 1.2-.5 2h-4l-.5-2-2-1.2-2.2.5-2-3.5 1.5-1.6V9.8L3.3 8.2l2-3.5 2.2.5z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></symbol>
+        <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7V6a2 2 0 0 1 1.7-2L17 2v5M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6M21 12h-5a2 2 0 0 0 0 4h5"/></symbol>
+        <symbol id="i-income" viewBox="0 0 24 24"><path d="M19 5 5 19M5 7v12h12"/></symbol>
+        <symbol id="i-expense" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></symbol>
+        <symbol id="i-goal" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9m4.5 9a4.5 4.5 0 1 1-4.5-4.5m0 4.5 5-5m0 0V4l3-3v3h3l-3 3z"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+        <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+        <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 5 5"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 3 8H3c1-2 3-3 3-8m4 11q2 3 4 0"/></symbol>
+        <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 3h9l9 9a2 2 0 0 1 0 3l-6 6a2 2 0 0 1-3 0l-9-9zM8 7a1 1 0 1 0 .01 0"/></symbol>
+        <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 22V3l3 2 4-3 4 3 3-2v19l-3-2-4 2-4-2zM9 10h6m-6 4h4"/></symbol>
+    </svg>
+    <a href="#view" class="skip">Skip to content</a>
+    <aside class="sidebar">
+        <a href="#dashboard" class="brand" aria-label="Personal Finance Tracker">
+            <span class="logo">
+                <svg viewBox="0 0 32 32" width="29" height="29" fill="currentColor" aria-hidden="true">
+                    <path d="M4 16q0-2 2-2h4v12H6q-2 0-2-2zM13 11q0-2 2-2h4v17h-6zM22 6q0-2 2-2h4v20q0 2-2 2h-4z"/>
+                </svg>
+            </span>
+            Finance Tracker
+        </a>
+        <nav id="nav" aria-label="Main">
+            <div class="nav-title">Workspace</div>
+            <a href="#dashboard" class="on"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg><span>Dashboard</span></a>
+            <a href="#transactions"><svg class="icon" aria-hidden="true"><use href="#i-transactions"/></svg><span>Transactions</span><span class="short">Activity</span></a>
+            <a href="#budgets"><svg class="icon" aria-hidden="true"><use href="#i-budgets"/></svg><span>Budgets</span></a>
+            <a href="#reports"><svg class="icon" aria-hidden="true"><use href="#i-reports"/></svg><span>Reports</span></a>
+            <div class="nav-title">Tools</div>
+            <a href="#backup"><svg class="icon" aria-hidden="true"><use href="#i-backup"/></svg><span>Backup</span></a>
+            <a href="#settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></a>
+        </nav>
+        <div class="side-footer">
+            <span id="connection" role="status">Connecting…</span>
+            <a class="profile" href="#settings" aria-label="Profile settings">
+                <span id="avatar">G</span><span id="profileName">Guest</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
+            </a>
         </div>
-    </div>
+    </aside>
+
+    <main id="view" tabindex="-1">
+        <header class="ph">
+            <div class="heading">
+                <h1 id="heading">Dashboard</h1>
+                <p id="subtitle"></p>
+            </div>
+            <div class="tools">
+                <a class="ib" href="#budgets" title="Budget alerts" id="bell" aria-label="Budget alerts">
+                    <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span id="alerts" hidden></span>
+                </a>
+                <button class="ib" id="themeBtn" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle dark mode">
+                    <svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>
+                </button>
+            </div>
+            <div class="actions">
+                <div class="period" id="periodPicker">
+                    <button id="prevMonth" aria-label="Previous month"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+                    <button id="chooseMonth" aria-haspopup="dialog">
+                        <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span id="monthLabel" aria-live="polite">Select month</span>
+                    </button>
+                    <button id="nextMonth" aria-label="Next month"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+                </div>
+                <button class="cta" id="addBtn" disabled><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Add transaction</span></button>
+            </div>
+        </header>
+        <div id="notice" class="notice" role="status" hidden></div>
+
+        <section class="setup" id="setup" hidden>
+            <svg viewBox="0 0 104 78" class="setup-art" aria-hidden="true">
+                <g transform="rotate(-12 46 38)">
+                    <rect x="12" y="12" width="71" height="47" rx="9" fill="#743150"/>
+                    <path fill="#b5557b" d="M12 22h71v8H12z"/>
+                </g>
+                <rect x="22" y="26" width="72" height="45" rx="9" fill="#f18a9e"/>
+                <path d="M22 46Q57 46 77 26H31a9 9 0 0 0-9 9Z" fill="#ffa7b7"/>
+                <path d="M40 63Q77 58 94 39v23a9 9 0 0 1-9 9H40Z" fill="#db4468"/>
+                <rect x="31" y="37" width="12" height="9" rx="2" fill="#ffe6b4"/>
+                <path stroke="white" stroke-linecap="round" stroke-width="2.5" d="M32 58h11m6 0h10m6 0h10"/>
+                <path d="m92 3 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="#e39441"/>
+            </svg>
+            <div>
+                <h2>Start with categories</h2>
+                <p>Add eight common categories like Food and Salary, or <a class="lnk" href="#settings">create your own</a>.</p>
+            </div>
+            <button class="btn2" id="starter">Add starter categories</button>
+        </section>
+
+        <section class="stats" data-pages="dashboard reports" aria-label="Monthly overview" hidden>
+            <div class="card stat balance">
+                <div class="label"><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg></span>Net balance</div>
+                <div class="big" id="netBalance"></div>
+                <div class="sub" id="netBalanceKhr"></div>
+            </div>
+            <div class="card stat">
+                <div class="label">
+                    <span class="chip income"><svg class="icon" aria-hidden="true"><use href="#i-income"/></svg></span>Income
+                    <span class="badge" id="incomeChange" hidden></span>
+                </div>
+                <div class="big" id="totalIncome"></div>
+                <div class="sub" id="totalIncomeKhr"></div>
+            </div>
+            <div class="card stat">
+                <div class="label">
+                    <span class="chip expense"><svg class="icon" aria-hidden="true"><use href="#i-expense"/></svg></span>Expenses
+                    <span class="badge" id="expenseChange" hidden></span>
+                </div>
+                <div class="big" id="totalExpenses"></div>
+                <div class="sub" id="totalExpensesKhr"></div>
+            </div>
+            <div class="card stat savings">
+                <div class="label"><span class="chip goal"><svg class="icon" aria-hidden="true"><use href="#i-goal"/></svg></span>Savings rate</div>
+                <div class="big" id="savingsRate"></div>
+                <div class="sub">of income saved</div>
+                <svg viewBox="0 0 64 64" class="savings-ring" aria-hidden="true">
+                    <circle cx="32" cy="32" r="26" stroke="var(--track)"/>
+                    <circle cx="32" cy="32" r="26" stroke="var(--purple)" stroke-linecap="round" id="savingsRing" pathLength="100" transform="rotate(-90 32 32)"/>
+                </svg>
+            </div>
+        </section>
+
+        <section class="two charts" data-pages="dashboard reports" hidden>
+            <div class="card pad">
+                <div class="hd">
+                    <h2>Cash flow</h2>
+                    <div class="legend-row">
+                        <span><b class="dot"></b>Income</span>
+                        <span><b class="dot"></b>Expenses</span>
+                    </div>
+                </div>
+                <div id="cashFlowChart" class="chart-box"></div>
+            </div>
+            <div class="card pad">
+                <div class="hd">
+                    <h2>Spending by category</h2>
+                    <a href="#budgets" class="lnk" aria-label="View budgets" title="View budgets"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+                </div>
+                <div id="categoryChart" class="donut-wrap"></div>
+            </div>
+        </section>
+
+        <section class="card pad ledger" data-pages="dashboard transactions" hidden>
+            <div class="hd">
+                <h2 id="tableTitle">Recent transactions</h2>
+                <a class="lnk" id="viewAll" href="#transactions">View all <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+                <div id="filters" class="inline" hidden>
+                    <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="search" aria-label="Search transactions" placeholder="Search transactions"></label>
+                    <select id="filterType" aria-label="Filter by type">
+                        <option value="">All types</option>
+                        <option value="expense">Expenses</option>
+                        <option value="income">Income</option>
+                    </select>
+                    <select id="filterCategory" aria-label="Filter by category"></select>
+                    <select id="sort" aria-label="Sort transactions">
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                        <option value="largest">Highest amount</option>
+                        <option value="smallest">Lowest amount</option>
+                    </select>
+                    <button id="resetFilters" class="lnk" hidden>Reset</button>
+                </div>
+            </div>
+            <table id="entryTable">
+                <thead><tr>
+                    <th>Description</th><th>Category</th><th>Date</th>
+                    <th class="r">Amount</th><th class="r">Actions</th>
+                </tr></thead>
+                <tbody id="txTableBody"></tbody>
+            </table>
+            <div id="tableEmpty" class="empty" hidden>
+                <span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span>
+                <div><h3 id="emptyTitle"></h3><p id="emptyCopy"></p></div>
+                <button id="emptyAction" class="lnk"></button>
+            </div>
+        </section>
+
+        <section class="card pad" data-pages="reports" hidden>
+            <div class="hd"><h2>Monthly breakdown</h2></div>
+            <div class="tw" tabindex="0" aria-label="Monthly summary">
+                <table>
+                    <thead><tr>
+                        <th>Month</th><th class="r">Income</th><th class="r">Expenses</th>
+                        <th class="r">Net balance</th><th class="r">Savings rate</th>
+                    </tr></thead>
+                    <tbody id="reportBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="two budgets" data-pages="budgets" hidden>
+            <div class="card pad">
+                <div class="hd"><h2>Spending by category</h2></div>
+                <div id="budgetList" class="stack"></div>
+            </div>
+            <form class="card pad form" id="budgetForm">
+                <h2>Monthly spending limit</h2>
+                <label class="fld">Expense category<select id="budgetCategory" required></select></label>
+                <label class="fld">Limit (USD)<input id="budgetLimit" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+                <p class="sub">Saving again changes the limit for this category and month.</p>
+                <button class="cta" type="submit">Save budget</button>
+                <a class="lnk" href="#settings">Manage categories <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </form>
+        </section>
+
+        <section class="two backup" data-pages="backup" hidden>
+            <div class="card pad form">
+                <span class="chip income"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
+                <h2>Download a backup</h2>
+                <p>Save all categories, transactions and budgets in one JSON file.</p>
+                <p class="sub">Includes every month. Browser preferences stay on this device.</p>
+                <button type="button" class="cta" id="download">Download JSON</button>
+            </div>
+            <form class="card pad form" id="restoreForm">
+                <span class="chip expense"><svg class="icon" aria-hidden="true"><use href="#i-backup"/></svg></span>
+                <h2>Restore from a backup</h2>
+                <p>This replaces all current records. Download a backup first.</p>
+                <label class="fld">Backup file<input type="file" id="restoreFile" accept=".json,application/json" required></label>
+                <button type="submit" class="btn2">Restore data</button>
+            </form>
+        </section>
+
+        <section class="two settings" data-pages="settings" hidden>
+            <div class="card pad form">
+                <h2>Categories</h2>
+                <div id="categoryList" class="tags"></div>
+                <form class="form" id="categoryForm">
+                    <label class="fld">Category name<input id="categoryName" required maxlength="60" placeholder="e.g. Education"></label>
+                    <label class="fld">Type<select id="categoryKind">
+                        <option value="expense">Expense</option><option value="income">Income</option>
+                    </select></label>
+                    <button type="submit" class="cta">Add category</button>
+                </form>
+            </div>
+            <form class="card pad form" id="settingsForm">
+                <h2>Display preferences</h2>
+                <label class="fld">Display name<input id="displayName" required maxlength="32"></label>
+                <label class="fld">KHR per US dollar<input id="exchangeRate" type="number" min="1" step="1" max="1000000" required></label>
+                <label class="fld">Theme<select id="theme">
+                    <option value="light">Light</option><option value="dark">Dark</option>
+                </select></label>
+                <p class="sub">Saved in this browser. The exchange rate only affects the secondary amounts.</p>
+                <button type="submit" class="cta">Save preferences</button>
+            </form>
+        </section>
+    </main>
     <template id="transactionRow">
         <tr>
-            <td></td>
-            <td><span class="tag"><b></b></span></td>
-            <td class="description"></td>
+            <td class="description"><span class="entry-icon"></span><span></span></td>
+            <td class="category"><span class="tag"><b></b></span></td>
+            <td class="date"></td>
             <td class="r amount"></td>
             <td class="r actions-cell">
-                <button type="button" class="ab edit" aria-label="Edit">
+                <button type="button" class="ab edit" aria-label="Edit" title="Edit transaction">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
                 </button>
-                <button type="button" class="ab delete" aria-label="Delete">
+                <button type="button" class="ab delete" aria-label="Delete" title="Delete transaction">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
                 </button>
             </td>
         </tr>
     </template>
 
-    <!-- ADD TRANSACTION DIALOG -->
     <dialog id="txDlg" aria-labelledby="dialogTitle">
         <form id="txForm" class="form">
-            <h2 class="h" id="dialogTitle">New Transaction</h2>
-
-            <label class="fld" for="fType">
-                Type
-                <select id="fType" name="type" required>
-                    <option value="expense">Expense</option>
-                    <option value="income">Income</option>
-                </select>
+            <div class="hd">
+                <h2 id="dialogTitle">Add transaction</h2>
+                <button type="button" class="ab" id="closeEntry" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </div>
+            <div class="type-tabs" role="group" aria-label="Transaction type">
+                <button type="button" data-kind="expense"><svg class="icon" aria-hidden="true"><use href="#i-expense"/></svg>Expense</button>
+                <button type="button" data-kind="income"><svg class="icon" aria-hidden="true"><use href="#i-income"/></svg>Income</button>
+            </div>
+            <label class="fld">Amount (USD)
+                <span class="money-input"><span>$</span>
+                    <input id="fAmt" name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required autofocus>
+                </span>
             </label>
-
-            <label class="fld" for="fAmt">
-                Amount (USD)
-                <input id="fAmt" name="amount" type="number" step="0.01" min="0.01" placeholder="0.00" required />
+            <div class="field-pair">
+                <label class="fld">Category<select id="fCat" name="category_id" required></select></label>
+                <label class="fld">Date<input id="fDate" name="transaction_date" min="0001-01-01" max="9999-12-31" type="date" required></label>
+            </div>
+            <label class="fld" id="newCategoryField" hidden>New category name
+                <input id="newCategoryName" maxlength="60" placeholder="e.g. Groceries">
             </label>
-
-            <label class="fld" for="fCat">
-                Category
-                <select id="fCat" name="category_id" required></select>
+            <label class="fld">Description
+                <input id="fDesc" name="description" type="text" placeholder="What was it for?" pattern=".*\S.*" title="Enter a description" required>
             </label>
-
-            <label class="fld" for="fDate">
-                Date
-                <input id="fDate" name="transaction_date" min="0001-01-01" max="9999-12-31" type="date" required />
-            </label>
-
-            <label class="fld" for="fDesc">
-                Description
-                <input id="fDesc" name="description" type="text" placeholder="What was it for?" pattern=".*\S.*" title="Enter a description" required />
-            </label>
-
+            <p id="formError" class="neg" role="alert" hidden></p>
             <div class="row2">
                 <button type="button" class="btn2" id="cancelBtn">Cancel</button>
-                <button type="submit" class="cta">Save</button>
+                <button type="submit" class="cta" id="saveEntry">Save transaction</button>
             </div>
         </form>
     </dialog>
-
-    <!-- Connect JavaScript File -->
+    <dialog id="monthDlg" aria-labelledby="monthTitle">
+        <div class="hd">
+            <h2 id="monthTitle">Choose month</h2>
+            <button class="ab" id="closeMonth" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="year-picker">
+            <button class="ib" id="prevYear" aria-label="Previous year"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <strong id="pickerYear" aria-live="polite"></strong>
+            <button class="ib" id="nextYear" aria-label="Next year"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+        </div>
+        <div class="months" id="monthGrid"></div>
+        <button class="lnk" id="currentMonth">Go to current month <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
     <script src="../static/app.js"></script>
 </body>
 </html>

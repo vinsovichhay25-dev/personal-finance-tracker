@@ -15,7 +15,7 @@ def validate_period(period: str) -> str:
             "Period must use a valid YYYY-MM month, such as 2026-11."
         ) from error
 
-    if parsed_period.strftime("%Y-%m") != period:
+    if parsed_period.date().isoformat()[:7] != period:
         raise ValueError("Period must use YYYY-MM format, such as 2026-11.")
 
     return period
