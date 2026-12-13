@@ -1,7 +1,9 @@
 import json
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
+from unittest.mock import patch
 
 from database.db_manager import DatabaseManager
 from database.json_handler import JSONHandler
@@ -34,6 +36,65 @@ class JSONHandlerTests(unittest.TestCase):
         self.source.save_budget(expense_category_id, "2026-11", 300)
         self.backup_path = Path(self.temp_dir.name) / "backup.json"
         JSONHandler(self.source).export_to_json(self.backup_path)
+
+    def test_export_cannot_overwrite_database(self):
+        path = Path(self.source.db_path)
+        before = path.read_bytes()
+        with self.assertRaises(ValueError):
+            JSONHandler(self.source).export_to_json(path)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(len(self.source.list_transactions()), 2)
+
+    def test_failed_export_preserves_previous_backup_and_cleans_up(self):
+        before = self.backup_path.read_bytes()
+        files = set(self.backup_path.parent.iterdir())
+        with patch(
+            "database.json_handler.json.dump", side_effect=OSError("Disk full")
+        ):
+            with self.assertRaises(OSError):
+                JSONHandler(self.source).export_to_json(self.backup_path)
+        self.assertEqual(self.backup_path.read_bytes(), before)
+        self.assertEqual(set(self.backup_path.parent.iterdir()), files)
+
+    def test_legacy_income_budget_cannot_replace_a_valid_backup(self):
+        before = self.backup_path.read_bytes()
+        with closing(self.source.connect()) as connection, connection:
+            connection.execute(
+                """
+                INSERT INTO budgets (category_id, period, limit_amount)
+                SELECT id, '2026-12', 100 FROM categories WHERE kind = 'income'
+                """
+            )
+        with self.assertRaisesRegex(ValueError, "expense category"):
+            JSONHandler(self.source).export_to_json(self.backup_path)
+        self.assertEqual(self.backup_path.read_bytes(), before)
+
+    def test_export_replaces_existing_backup_with_latest_data(self):
+        category_id = self.source.add_category("Books", "expense")
+        self.source.save_budget(category_id, "2026-11", "19.95")
+        JSONHandler(self.source).export_to_json(self.backup_path)
+        target = DatabaseManager(Path(self.temp_dir.name) / "target.db")
+        JSONHandler(target).restore_from_json(self.backup_path)
+        budgets = target.list_budgets("2026-11")
+        self.assertEqual(budgets[0]["category_name"], "Books")
+        self.assertEqual(budgets[0]["limit_amount"], 19.95)
+
+    def test_invalid_money_does_not_replace_existing_data(self):
+        target = DatabaseManager(Path(self.temp_dir.name) / "target.db")
+        target.add_category("Keep", "expense")
+        original = self.backup_path.read_text(encoding="utf-8")
+        for table, key, value in (
+            ("budgets", "limit_amount", True),
+            ("budgets", "limit_amount", 1.005),
+            ("transactions", "amount", 0.001),
+        ):
+            with self.subTest(table=table, value=value):
+                backup = json.loads(original)
+                backup[table][0][key] = value
+                self.backup_path.write_text(json.dumps(backup), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    JSONHandler(target).restore_from_json(self.backup_path)
+                self.assertEqual(target.list_categories()[0]["name"], "Keep")
 
     def test_export_and_restore_replaces_existing_database_data(self):
         target = DatabaseManager(Path(self.temp_dir.name) / "target.db")

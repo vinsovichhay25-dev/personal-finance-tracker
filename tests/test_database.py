@@ -3,6 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
+from decimal import Decimal
 from pathlib import Path
 
 from database.db_manager import DatabaseManager
@@ -23,6 +24,37 @@ class DatabaseBudgetTests(unittest.TestCase):
 
         self.assertEqual(len(budgets), 1)
         self.assertEqual(budgets[0]["limit_amount"], 100)
+
+    def test_only_existing_expense_categories_can_have_budgets(self):
+        income_id = self.database.add_category("Salary", "income")
+        for category_id in (income_id, 999):
+            with self.subTest(category_id=category_id):
+                with self.assertRaises(ValueError):
+                    self.database.save_budget(category_id, "2026-11", 100)
+        self.assertEqual(self.database.list_budgets(), [])
+
+    def test_budget_update_and_invalid_limits(self):
+        self.database.save_budget(self.category_id, "2026-11", "100.00")
+        self.database.save_budget(self.category_id, "2026-11", Decimal("99.95"))
+        for limit in (True, 0.004, Decimal("100000000000000.01")):
+            with self.subTest(limit=limit):
+                with self.assertRaises(ValueError):
+                    self.database.save_budget(self.category_id, "2026-11", limit)
+        budgets = self.database.list_budgets()
+        self.assertEqual(len(budgets), 1)
+        self.assertEqual(budgets[0]["limit_amount"], 99.95)
+
+    def test_create_and_update_reject_loss_of_cents(self):
+        fields = ("2026-11-01", self.category_id, "expense")
+        transaction_id = self.database.add_transaction(Decimal("1.23"), *fields)
+        for amount in (0.004, "1.005", Decimal("100000000000000.01")):
+            with self.subTest(amount=amount):
+                with self.assertRaises(ValueError):
+                    self.database.add_transaction(amount, *fields)
+                with self.assertRaises(ValueError):
+                    self.database.update_transaction(transaction_id, amount, *fields)
+        self.assertEqual(len(self.database.list_transactions()), 1)
+        self.assertEqual(self.database.get_transaction(transaction_id)["amount"], 1.23)
 
     def test_transaction_crud(self):
         income_category_id = self.database.add_category("Salary", "income")
