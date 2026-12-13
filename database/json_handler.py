@@ -1,27 +1,33 @@
 import json
 from contextlib import closing
+from decimal import Decimal
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from analytics.budget import validate_budget_limit, validate_period
 from analytics.category import Category
+from core.money import to_storage_amount
 from database.db_manager import (
     DatabaseManager,
     _normalize_positive_id,
-    _normalize_transaction_amount,
-    _normalize_transaction_date,
-    _normalize_transaction_type,
+    _normalize_transaction,
 )
 
 
 class JSONHandler:
-    def __init__(self, database_manager):
+    def __init__(self, database_manager: DatabaseManager) -> None:
         if not isinstance(database_manager, DatabaseManager):
             raise TypeError("database_manager must be a DatabaseManager.")
 
         self.database_manager = database_manager
 
-    def export_to_json(self, file_path):
+    def export_to_json(self, file_path: str | Path) -> Path:
         path = Path(file_path)
+        database_path = Path(self.database_manager.db_path)
+        if path.resolve() == database_path.resolve() or (
+            path.exists() and path.samefile(database_path)
+        ):
+            raise ValueError("Cannot overwrite the active database with a backup.")
         path.parent.mkdir(parents=True, exist_ok=True)
 
         backup = {
@@ -43,16 +49,28 @@ class JSONHandler:
             ],
         }
 
-        with path.open("w", encoding="utf-8") as backup_file:
-            json.dump(backup, backup_file, ensure_ascii=False, indent=2)
-            backup_file.write("\n")
+        # Check older data before replacing a usable backup.
+        self._validate_backup(backup)
+        backup_file = NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, delete=False
+        )
+        temporary_path = Path(backup_file.name)
+        try:
+            with backup_file:
+                json.dump(
+                    backup, backup_file, ensure_ascii=False, indent=2, allow_nan=False
+                )
+                backup_file.write("\n")
+            temporary_path.replace(path)
+        finally:
+            temporary_path.unlink(missing_ok=True)
 
         return path
 
-    def restore_from_json(self, file_path):
+    def restore_from_json(self, file_path: str | Path) -> dict[str, int]:
         """Replace all current database records with the contents of a backup."""
         with Path(file_path).open("r", encoding="utf-8") as backup_file:
-            backup = json.load(backup_file)
+            backup = json.load(backup_file, parse_float=Decimal)
 
         categories, transactions, budgets = self._validate_backup(backup)
 
@@ -137,35 +155,19 @@ class JSONHandler:
                 raise ValueError("JSON backup contains duplicate transaction IDs.")
             transaction_ids.add(transaction_id)
 
-            amount = _normalize_transaction_amount(record.get("amount"))
-            transaction_date = _normalize_transaction_date(
-                record.get("transaction_date")
+            values = _normalize_transaction(
+                record.get("amount"),
+                record.get("transaction_date"),
+                record.get("category_id"),
+                record.get("type"),
+                record.get("description", ""),
             )
-            category_id = _normalize_positive_id(
-                record.get("category_id"), "Category ID"
-            )
-            transaction_type = _normalize_transaction_type(record.get("type"))
-            if category_kinds.get(category_id) != transaction_type:
+            if category_kinds.get(values.category_id) != values.transaction_type:
                 raise ValueError(
                     "Transaction category must exist and match its type."
                 )
 
-            description = record.get("description", "")
-            if description is None:
-                description = ""
-            if not isinstance(description, str):
-                raise ValueError("Transaction description must be a string.")
-
-            transactions.append(
-                (
-                    transaction_id,
-                    amount,
-                    transaction_date,
-                    category_id,
-                    transaction_type,
-                    description,
-                )
-            )
+            transactions.append((transaction_id, *values))
 
         budgets = []
         budget_ids = set()
@@ -186,7 +188,9 @@ class JSONHandler:
                 raise ValueError("Budget category must be an expense category.")
 
             period = validate_period(record.get("period"))
-            limit_amount = validate_budget_limit(record.get("limit_amount"))
+            limit_amount = to_storage_amount(
+                validate_budget_limit(record.get("limit_amount"))
+            )
             budget_key = (category_id, period)
             if budget_key in budget_keys:
                 raise ValueError("JSON backup contains duplicate category budgets.")

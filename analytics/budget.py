@@ -1,7 +1,10 @@
-import math
 from datetime import datetime
+from decimal import Decimal
 
-def validate_period(period):
+from core.money import MoneyInput, validate_money
+
+
+def validate_period(period: str) -> str:
     if not isinstance(period, str) or len(period) != 7 or period[4] != "-":
         raise ValueError("Period must use YYYY-MM format, such as 2026-11.")
 
@@ -18,38 +21,27 @@ def validate_period(period):
     return period
 
 
-def validate_budget_limit(limit_amount):
-    try:
-        amount = float(limit_amount)
-    except (TypeError, ValueError, OverflowError) as error:
-        raise ValueError("Budget limit must be finite and positive.") from error
-
-    if not math.isfinite(amount) or amount <= 0:
-        raise ValueError("Budget limit must be finite and positive.")
-
-    return amount
+def validate_budget_limit(limit_amount: MoneyInput) -> Decimal:
+    return validate_money(limit_amount, "Budget limit")
 
 
 class Budget:
-    def __init__(self, category_id, period, limit_amount):
+    def __init__(
+        self, category_id: int, period: str, limit_amount: MoneyInput
+    ) -> None:
+        if (
+            isinstance(category_id, bool)
+            or not isinstance(category_id, int)
+            or category_id <= 0
+        ):
+            raise ValueError("Category ID must be a positive integer.")
+
         self.category_id = category_id
         self.period = validate_period(period)
         self.limit_amount = validate_budget_limit(limit_amount)
 
-        if not isinstance(self.category_id, int) or isinstance(self.category_id, bool) or self.category_id <= 0:
-            raise ValueError("Category ID must be a positive integer.")
-
-    def check_progress(self, amount_spent):
-        try:
-            amount_spent = float(amount_spent)
-        except (TypeError, ValueError, OverflowError) as error:
-            raise ValueError(
-                "Amount spent must be finite and non-negative."
-            ) from error
-
-        if not math.isfinite(amount_spent) or amount_spent < 0:
-            raise ValueError("Amount spent must be finite and non-negative.")
-
+    def check_progress(self, amount_spent: MoneyInput) -> dict[str, Decimal | bool]:
+        amount_spent = validate_money(amount_spent, "Amount spent", allow_zero=True)
         remaining = self.limit_amount - amount_spent
 
         return {
@@ -57,4 +49,3 @@ class Budget:
             "remaining": remaining,
             "over_budget": amount_spent > self.limit_amount,
         }
-

@@ -1,5 +1,5 @@
 class Category:
-    def __init__(self, name, kind):
+    def __init__(self, name: str, kind: str) -> None:
         if not isinstance(name, str):
             raise TypeError("Category name must be a string.")
 
@@ -17,5 +17,5 @@ class Category:
         self.name = normalized_name
         self.kind = normalized_kind
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.name}({self.kind})"

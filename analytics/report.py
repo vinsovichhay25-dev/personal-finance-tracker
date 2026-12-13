@@ -1,19 +1,27 @@
+from collections.abc import Iterable
+from decimal import Decimal
+from sqlite3 import Row
+
 from analytics.budget import validate_period
+from core.money import validate_money
+
 
 class Report:
-    def monthly_summary(self, transactions, period):
+    def monthly_summary(
+        self, transactions: Iterable[dict | Row], period: str
+    ) -> dict[str, str | Decimal]:
         period = validate_period(period)
-        income = 0.0
-        expenses = 0.0
+        income = Decimal("0.00")
+        expenses = Decimal("0.00")
 
         for transaction in transactions:
             if transaction["transaction_date"][:7] != period:
                 continue
 
-            amount = float(transaction["amount"])
+            amount = validate_money(transaction["amount"], "Transaction amount")
 
             if transaction["type"] == "income":
-                income += amount 
+                income += amount
             elif transaction["type"] == "expense":
                 expenses += amount
 
@@ -22,7 +30,7 @@ class Report:
         if income > 0:
             savings_rate = net_balance / income
         else:
-            savings_rate = 0.0
+            savings_rate = Decimal("0")
 
         return {
             "period": period,
