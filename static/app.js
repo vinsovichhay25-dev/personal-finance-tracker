@@ -1,3 +1,4 @@
+// Find the transaction form and its controls.
 const byId = id => document.getElementById(id);
 const dialog = byId("txDlg");
 const form = byId("txForm");
@@ -5,6 +6,7 @@ const typeButtons = document.querySelectorAll("[data-kind]");
 let entryKind = "expense";
 const categoryInput = byId("fCat");
 const amountInput = byId("fAmt");
+// Set the currency format, chart colors, and page labels.
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const colors = ["#e0547c", "#8271d6", "#269f98", "#e89c49", "#6096eb", "#ba75c5", "#9ca846"];
 const pages = {
@@ -16,6 +18,7 @@ const pages = {
   settings: ["Settings", "Manage categories and personalize the dashboard."]
 };
 
+// Restore the selected month or use the local date.
 const today = new Date();
 const localDate = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 let selectedMonth = sessionStorage.getItem("period") || localDate.slice(0, 7);
@@ -24,6 +27,7 @@ let data = null;
 let editingId = null;
 let requestNumber = 0;
 
+// Show a temporary confirmation message.
 let toastTimer;
 function feedback(message) {
   const toast = byId("toast");
@@ -33,6 +37,7 @@ function feedback(message) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
 }
 
+// Display notices in the open form or on the page.
 function notice(message = "", error = false) {
   const box = byId(dialog.open ? "formError" : "notice");
   box.textContent = message;
@@ -40,6 +45,7 @@ function notice(message = "", error = false) {
   box.classList.toggle("neg", error);
 }
 
+// Send API requests and handle JSON, downloads, and errors.
 async function api(path, method = "GET", body) {
   const options = { method, headers: {} };
   if (body !== undefined) {
@@ -60,6 +66,7 @@ async function api(path, method = "GET", body) {
   return result;
 }
 
+// Prevent repeat clicks while a request is running.
 async function runAction(button, action) {
   if (button.disabled) return;
   button.disabled = true;
@@ -73,12 +80,14 @@ async function runAction(button, action) {
   }
 }
 
+// Format the month for display.
 function monthName(period, short = false) {
   return new Date(period + "-01T00:00:00Z").toLocaleDateString("en-US", {
     month: short ? "short" : "long", year: short ? undefined : "numeric", timeZone: "UTC"
   });
 }
 
+// Load the selected month and ignore outdated responses.
 async function loadMonth(period = selectedMonth) {
   const number = ++requestNumber;
   try {
@@ -109,6 +118,7 @@ async function loadMonth(period = selectedMonth) {
   }
 }
 
+// Move forward or backward by month.
 function changeMonth(offset) {
   const date = new Date(selectedMonth + "-01T00:00:00Z");
   date.setUTCMonth(date.getUTCMonth() + offset);
@@ -116,6 +126,7 @@ function changeMonth(offset) {
   loadMonth(date.toISOString().slice(0, 7));
 }
 
+// Show the page selected by the URL hash.
 function renderPage() {
   const requested = location.hash.slice(1);
   page = Object.hasOwn(pages, requested) ? requested : "dashboard";
@@ -146,6 +157,7 @@ function renderPage() {
 
   byId("setup").hidden = data.categories.length > 0 || page === "backup";
   byId("addBtn").disabled = false;
+  // Refresh budget alerts and the visible page content.
   const alerts = data.budgets.filter(b => b.over_budget).length;
   byId("alerts").hidden = alerts === 0;
   byId("alerts").textContent = alerts;
@@ -160,6 +172,7 @@ function renderPage() {
   if (page === "settings") renderSettings();
 }
 
+// Handle navigation links and month controls.
 window.addEventListener("hashchange", () => {
   if (data) notice();
   renderPage();
@@ -171,11 +184,13 @@ document.querySelector(".skip").onclick = event => {
 };
 byId("prevMonth").onclick = () => changeMonth(-1);
 byId("nextMonth").onclick = () => changeMonth(1);
+// Add starter categories and refresh the data.
 byId("starter").onclick = event => runAction(event.currentTarget, async () => {
   await api("/api/categories/starter", "POST", {});
   if (await loadMonth()) feedback("Starter categories added.");
 });
 
+// Build the month picker for the displayed year.
 let pickerYear;
 function drawMonthPicker() {
   byId("pickerYear").textContent = pickerYear;
@@ -193,12 +208,14 @@ function drawMonthPicker() {
   }
 }
 
+// Close the picker and load the chosen month.
 function selectMonth(key) {
   byId("monthDlg").close();
   notice();
   loadMonth(key);
 }
 
+// Connect the year, close, and current-month buttons.
 byId("chooseMonth").onclick = () => {
   pickerYear = Number(selectedMonth.slice(0, 4));
   drawMonthPicker();
@@ -209,6 +226,7 @@ byId("nextYear").onclick = () => { pickerYear++; drawMonthPicker(); };
 byId("closeMonth").onclick = () => byId("monthDlg").close();
 byId("currentMonth").onclick = () => selectMonth(localDate.slice(0, 7));
 
+// Show matching categories and keep a valid selection.
 function fillSelect(select, kind) {
   const selected = select.value;
   const options = data.categories.filter(c => c.kind === kind);
@@ -218,12 +236,14 @@ function fillSelect(select, kind) {
   return options.length > 0;
 }
 
+// Show the name field when adding a category.
 function showCategoryField() {
   const creating = categoryInput.value === "new";
   byId("newCategoryField").hidden = !creating;
   byId("newCategoryName").required = creating;
 }
 
+// Match the form options to income or expense.
 function chooseType(kind) {
   entryKind = kind;
   for (const button of typeButtons) {
@@ -235,6 +255,7 @@ function chooseType(kind) {
   showCategoryField();
 }
 
+// React to changes in type and category.
 for (const button of typeButtons) {
   button.onclick = () => {
     if (entryKind !== button.dataset.kind) chooseType(button.dataset.kind);
@@ -245,6 +266,7 @@ categoryInput.onchange = () => {
   if (categoryInput.value === "new") byId("newCategoryName").focus();
 };
 
+// Prepare the form for a new or existing transaction.
 function openForm(entry = null, preferredKind = null) {
   editingId = entry?.id;
   form.reset();
@@ -263,12 +285,14 @@ function openForm(entry = null, preferredKind = null) {
   amountInput.focus();
 }
 
+// Open or close the transaction dialog.
 byId("addBtn").onclick = () => openForm();
 byId("cancelBtn").onclick = () => dialog.close();
 byId("closeEntry").onclick = () => dialog.close();
 dialog.oncancel = event => {
   if (form.inert) event.preventDefault();
 };
+// Lock the form while saving an entry.
 form.onsubmit = async event => {
   event.preventDefault();
   if (form.inert) return;
@@ -284,6 +308,7 @@ form.onsubmit = async event => {
   }
 };
 
+// Collect the transaction details for the API.
 async function saveTransaction() {
   const entry = {
     transaction_date: byId("fDate").value,
@@ -291,6 +316,7 @@ async function saveTransaction() {
     type: entryKind,
     amount: amountInput.value
   };
+  // Create a new category first if the user requested one.
   if (categoryInput.value === "new") {
     const name = byId("newCategoryName").value.trim();
     if (!name) throw new Error("Enter a name for your new category.");
@@ -300,6 +326,7 @@ async function saveTransaction() {
     categoryInput.value = created.id;
   }
   entry.category_id = Number(categoryInput.value);
+  // Save the entry and refresh its month.
   const path = editingId ? "/api/transactions/" + editingId : "/api/transactions";
   await api(path, editingId ? "PUT" : "POST", entry);
   const period = entry.transaction_date.slice(0, 7);
@@ -310,6 +337,7 @@ async function saveTransaction() {
   else notice("Transaction saved. Reload the page to see your changes.", true);
 }
 
+// Reset transaction search and filters.
 function clearFilters() {
   byId("search").value = "";
   byId("filterType").value = "";
@@ -317,6 +345,7 @@ function clearFilters() {
   byId("sort").value = "newest";
 }
 
+// Match category filters to the selected type.
 function updateCategoryFilter() {
   const select = byId("filterCategory");
   const selected = select.value;
@@ -327,6 +356,7 @@ function updateCategoryFilter() {
   if (categories.some(c => String(c.id) === selected)) select.value = selected;
 }
 
+// Show recent entries on the dashboard or a filtered list.
 function renderTransactions() {
   const body = byId("txTableBody");
   const recent = page === "dashboard";
@@ -345,6 +375,7 @@ function renderTransactions() {
       (!categoryId || entry.category_id === categoryId) &&
       (entry.description + " " + category.name).toLowerCase().includes(search);
   });
+  // Sort the full transaction list.
   if (!recent) {
     if (order === "oldest") entries.reverse();
     if (order === "largest") entries.sort((a, b) => b.amount - a.amount);
@@ -354,6 +385,7 @@ function renderTransactions() {
     entries.length + (entries.length === 1 ? " transaction" : " transactions");
   byId("entryTable").hidden = !entries.length;
   byId("tableEmpty").hidden = !!entries.length;
+  // Offer a next step when there are no matching entries.
   if (!entries.length) {
     const filtered = data.transactions.length > 0;
     byId("emptyTitle").textContent = filtered ? "No matches" : "No transactions yet";
@@ -369,6 +401,7 @@ function renderTransactions() {
     };
     return;
   }
+  // Build a table row with edit and delete actions.
   for (const entry of entries) {
     const category = data.categories.find(c => c.id === entry.category_id);
     const income = entry.type === "income";
@@ -395,6 +428,7 @@ function renderTransactions() {
     body.append(row);
   }
 }
+// Refresh the table when search, filters, or sorting change.
 byId("search").oninput = renderTransactions;
 byId("filterType").onchange = () => {
   updateCategoryFilter();
@@ -408,6 +442,7 @@ byId("resetFilters").onclick = () => {
   renderTransactions();
 };
 
+// Display the amount in dollars and riel.
 function showAmount(id, amount) {
   byId(id).textContent = usd.format(amount);
   byId(id).classList.toggle("long", byId(id).textContent.length > 11);
@@ -415,6 +450,7 @@ function showAmount(id, amount) {
   byId(id + "Khr").textContent = "៛" + Math.round(amount * rate).toLocaleString("en-US");
 }
 
+// Compare this month with the previous month.
 function showChange(id, current, previous) {
   const badge = byId(id);
   badge.hidden = !Number(previous);
@@ -427,6 +463,7 @@ function showChange(id, current, previous) {
   badge.title = "Compared with the previous month";
 }
 
+// Update the dashboard totals and savings rate.
 function renderSummary() {
   const month = data.history.at(-1);
   const previous = data.history.at(-2);
@@ -448,6 +485,7 @@ function renderSummary() {
     ...c, amount: Number(data.spending[c.id] || 0)
   })).filter(c => c.amount > 0).sort((a, b) => b.amount - a.amount));
 
+  // List monthly results from newest to oldest.
   const body = byId("reportBody");
   body.replaceChildren();
   for (const m of [...data.history].reverse()) {
@@ -464,6 +502,7 @@ function renderSummary() {
   }
 }
 
+// Scale the cash flow chart to the largest monthly amount.
 function renderCashFlow(months) {
   const container = byId("cashFlowChart");
   const rawMax = Math.max(0, ...months.flatMap(m => [m.income, m.expense]));
@@ -544,6 +583,7 @@ function renderCashFlow(months) {
   });
 }
 
+// Show each category as a share of spending.
 function renderCategoryDonut(categories) {
   const container = byId("categoryChart");
   const total = categories.reduce((sum, c) => sum + c.amount, 0);
@@ -572,6 +612,7 @@ function renderCategoryDonut(categories) {
     <div class="leg"></div>
   `;
 
+  // Build the chart legend or show an empty state.
   const legend = container.querySelector(".leg");
   if (!total) {
     legend.className = "donut-copy";
@@ -598,12 +639,14 @@ function renderCategoryDonut(categories) {
 }
 
 
+// Load the saved limit for the selected category.
 function fillBudgetLimit() {
   const id = Number(byId("budgetCategory").value);
   const budget = data.budgets.find(b => b.category_id === id);
   byId("budgetLimit").value = budget ? budget.limit_amount.toFixed(2) : "";
 }
 
+// Show monthly budget progress and remaining amounts.
 function renderBudgets() {
   const list = byId("budgetList");
   list.replaceChildren();
@@ -652,6 +695,7 @@ function renderBudgets() {
   }
 }
 
+// Save the selected category's monthly limit.
 byId("budgetCategory").onchange = fillBudgetLimit;
 byId("budgetForm").onsubmit = event => {
   event.preventDefault();
@@ -665,6 +709,7 @@ byId("budgetForm").onsubmit = event => {
   });
 };
 
+// Apply the selected theme.
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   byId("themeBtn").setAttribute("aria-pressed", String(theme === "dark"));
@@ -676,6 +721,7 @@ byId("themeBtn").onclick = () => {
   setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 };
 
+// Load saved preferences and categories.
 function renderSettings() {
   byId("displayName").value = localStorage.getItem("displayName") || "Guest";
   byId("exchangeRate").value = localStorage.getItem("exchangeRate") || 4000;
@@ -689,6 +735,7 @@ function renderSettings() {
   }
 }
 
+// Save display preferences in this browser.
 byId("settingsForm").onsubmit = event => {
   event.preventDefault();
   const name = byId("displayName").value.trim();
@@ -700,6 +747,7 @@ byId("settingsForm").onsubmit = event => {
   feedback("Preferences saved.");
 };
 
+// Add a category and reload the month.
 byId("categoryForm").onsubmit = event => {
   event.preventDefault();
   runAction(event.submitter, async () => {
@@ -712,6 +760,7 @@ byId("categoryForm").onsubmit = event => {
   });
 };
 
+// Download the backup as a JSON file.
 byId("download").onclick = event => runAction(event.currentTarget, async () => {
   const file = await api("/api/backup");
   const link = document.createElement("a");
@@ -721,6 +770,7 @@ byId("download").onclick = event => runAction(event.currentTarget, async () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
 
+// Ask for confirmation before restoring a backup.
 byId("restoreForm").onsubmit = event => {
   event.preventDefault();
   const file = byId("restoreFile").files[0];
@@ -734,6 +784,7 @@ byId("restoreForm").onsubmit = event => {
   });
 };
 
+// Apply preferences and load the initial page.
 setTheme(localStorage.getItem("theme") || "light");
 renderPage();
 loadMonth();
