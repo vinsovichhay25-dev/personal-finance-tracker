@@ -14,6 +14,7 @@ from database.db_manager import (
 )
 
 
+# Move tracker data between SQLite and JSON backups.
 class JSONHandler:
     def __init__(self, database_manager: DatabaseManager) -> None:
         if not isinstance(database_manager, DatabaseManager):
@@ -21,6 +22,7 @@ class JSONHandler:
 
         self.database_manager = database_manager
 
+    # Collect categories, transactions, and budgets in one backup.
     def backup_data(self) -> dict:
         backup = {
             "version": 1,
@@ -45,6 +47,7 @@ class JSONHandler:
         self._validate_backup(backup)
         return backup
 
+    # Protect the live database from accidental overwrites.
     def export_to_json(self, file_path: str | Path) -> Path:
         path = Path(file_path)
         database_path = Path(self.database_manager.db_path)
@@ -58,6 +61,7 @@ class JSONHandler:
             mode="w", encoding="utf-8", dir=path.parent, delete=False
         )
         temporary_path = Path(backup_file.name)
+        # Write a temporary file before replacing the previous backup.
         try:
             with backup_file:
                 json.dump(
@@ -70,12 +74,14 @@ class JSONHandler:
 
         return path
 
+    # Read a saved backup from disk.
     def restore_from_json(self, file_path: str | Path) -> dict[str, int]:
         """Replace all current database records with the contents of a backup."""
         with Path(file_path).open("r", encoding="utf-8") as backup_file:
             backup = json.load(backup_file, parse_float=Decimal)
         return self.restore_data(backup)
 
+    # Validate all records before replacing them in one transaction.
     def restore_data(self, backup: dict) -> dict[str, int]:
         categories, transactions, budgets = self._validate_backup(backup)
 
@@ -110,6 +116,7 @@ class JSONHandler:
             "budgets": len(budgets),
         }
 
+    # Check the backup version and required record lists.
     @staticmethod
     def _validate_backup(backup):
         if not isinstance(backup, dict):
@@ -129,6 +136,7 @@ class JSONHandler:
                 "JSON backup must contain categories, transactions, and budgets lists."
             )
 
+        # Track category names, IDs, and types for later checks.
         categories = []
         category_kinds = {}
         category_names = set()
@@ -147,6 +155,7 @@ class JSONHandler:
             category_names.add(category.name)
             categories.append((category_id, category.name, category.kind))
 
+        # Validate each transaction against its category.
         transactions = []
         transaction_ids = set()
         for record in transactions_data:
@@ -174,6 +183,7 @@ class JSONHandler:
 
             transactions.append((transaction_id, *values))
 
+        # Reject duplicate limits and budgets for non-expense categories.
         budgets = []
         budget_ids = set()
         budget_keys = set()

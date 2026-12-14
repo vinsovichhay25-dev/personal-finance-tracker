@@ -9,6 +9,7 @@ from analytics.category import Category
 from core.money import MoneyInput, to_storage_amount, validate_money
 
 
+# Convert numeric IDs to positive integers.
 def _normalize_positive_id(value: int | str, field_name: str) -> int:
     if isinstance(value, bool):
         raise TypeError(f"{field_name} must be a positive integer.")
@@ -29,6 +30,7 @@ def _normalize_positive_id(value: int | str, field_name: str) -> int:
     return identifier
 
 
+# Store dates in YYYY-MM-DD format without a time.
 def _normalize_transaction_date(transaction_date: date | str) -> str:
     if isinstance(transaction_date, datetime):
         raise TypeError("Transaction date must be a date, not a datetime.")
@@ -50,6 +52,7 @@ def _normalize_transaction_date(transaction_date: date | str) -> str:
     return transaction_date
 
 
+# Normalize transaction types to income or expense.
 def _normalize_transaction_type(transaction_type: str) -> str:
     if not isinstance(transaction_type, str):
         raise TypeError("Transaction type must be 'income' or 'expense'.")
@@ -61,6 +64,7 @@ def _normalize_transaction_type(transaction_type: str) -> str:
     return normalized_type
 
 
+# Keep validated fields in the order used by SQL.
 class _TransactionValues(NamedTuple):
     amount: float
     transaction_date: str
@@ -69,6 +73,7 @@ class _TransactionValues(NamedTuple):
     description: str
 
 
+# Apply the same checks to new and edited transactions.
 def _normalize_transaction(
     amount: MoneyInput,
     transaction_date: date | str,
@@ -92,17 +97,20 @@ def _normalize_transaction(
     )
 
 
+# Manage SQLite storage for the tracker.
 class DatabaseManager:
     def __init__(self, db_path: str | Path = "finance_tracker.db") -> None:
         self.db_path = db_path
         self.create_tables()
 
+    # Enable foreign keys and named column access.
     def connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.db_path)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
+    # Create any missing tables.
     def create_tables(self) -> None:
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
         with closing(self.connect()) as connection, connection:
@@ -132,6 +140,7 @@ class DatabaseManager:
                     UNIQUE (category_id, period)
                 );
             """)
+            # Upgrade the date column in older databases.
             columns = {
                 row["name"]
                 for row in connection.execute("PRAGMA table_info(transactions)")
@@ -141,6 +150,7 @@ class DatabaseManager:
                     "ALTER TABLE transactions RENAME COLUMN date TO transaction_date"
                 )
 
+    # Validate and save a category.
     def add_category(self, name: str, kind: str) -> int:
         category = Category(name, kind)
         with closing(self.connect()) as connection, connection:
@@ -150,12 +160,14 @@ class DatabaseManager:
             )
         return cursor.lastrowid
 
+    # Fetch the available categories.
     def list_categories(self) -> list[sqlite3.Row]:
         with closing(self.connect()) as connection, connection:
             return connection.execute(
                 "SELECT id, name, kind FROM categories ORDER BY name"
             ).fetchall()
 
+    # Add default categories without creating duplicates.
     def add_starter_categories(self) -> None:
         categories = [
             ("Food", "expense"), ("Housing", "expense"), ("Utilities", "expense"),
@@ -169,6 +181,7 @@ class DatabaseManager:
                 categories,
             )
 
+    # Check that the category exists and matches the entry type.
     @staticmethod
     def _validate_category_type(
         connection: sqlite3.Connection, category_id: int, expected_kind: str
@@ -185,6 +198,7 @@ class DatabaseManager:
                 f"Category {category_id} must be an {expected_kind} category."
             )
 
+    # Insert a validated transaction and return its ID.
     def add_transaction(
         self,
         amount: MoneyInput,
@@ -210,6 +224,7 @@ class DatabaseManager:
             )
             return cursor.lastrowid
 
+    # Look up one transaction by ID.
     def get_transaction(self, transaction_id: int | str) -> sqlite3.Row | None:
         transaction_id = _normalize_positive_id(transaction_id, "Transaction ID")
 
@@ -219,6 +234,7 @@ class DatabaseManager:
                 (transaction_id,),
             ).fetchone()
 
+    # Combine optional filters and bind their values separately.
     def list_transactions(
         self,
         period: str | None = None,
@@ -249,6 +265,7 @@ class DatabaseManager:
         with closing(self.connect()) as connection, connection:
             return connection.execute(query, parameters).fetchall()
 
+    # Validate the replacement values before updating a transaction.
     def update_transaction(
         self,
         transaction_id: int | str,
@@ -287,6 +304,7 @@ class DatabaseManager:
             )
             return True
 
+    # Return whether a transaction was deleted.
     def delete_transaction(self, transaction_id: int | str) -> bool:
         transaction_id = _normalize_positive_id(transaction_id, "Transaction ID")
 
@@ -297,6 +315,7 @@ class DatabaseManager:
             )
             return cursor.rowcount == 1
 
+    # Save one expense limit per category and month.
     def save_budget(
         self, category_id: int | str, period: str, limit_amount: MoneyInput
     ) -> None:
@@ -316,12 +335,14 @@ class DatabaseManager:
                 (category_id, period, limit_amount),
             )
 
+    # Remove a budget using its ID.
     def delete_budget(self, budget_id: int) -> bool:
         budget_id = _normalize_positive_id(budget_id, "Budget ID")
         with closing(self.connect()) as connection, connection:
             cursor = connection.execute("DELETE FROM budgets WHERE id = ?", (budget_id,))
             return cursor.rowcount == 1
 
+    # Join budgets with category names and optionally filter by month.
     def list_budgets(self, period: str | None = None) -> list[sqlite3.Row]:
         query = """
             SELECT budgets.id,
