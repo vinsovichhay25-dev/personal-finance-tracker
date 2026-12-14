@@ -4,6 +4,7 @@ from core.exceptions import InvalidTransactionError, TransactionNotFoundError
 from core.transaction import Transaction
 
 
+# Track transactions for one user.
 class User:
     default_username = "Guest"
 
@@ -11,6 +12,7 @@ class User:
         self.username = username
         self._transactions: list[Transaction] = []
 
+    # Prevent adding the same transaction twice.
     def add_transaction(self, transaction: Transaction) -> None:
         if not isinstance(transaction, Transaction):
             raise InvalidTransactionError("Invalid transaction object.")
@@ -19,15 +21,18 @@ class User:
 
         self._transactions.append(transaction)
 
+    # Report a missing transaction before removal.
     def remove_transaction(self, transaction: Transaction) -> None:
         if transaction not in self._transactions:
             raise TransactionNotFoundError("Transaction not found.")
 
         self._transactions.remove(transaction)
 
+    # Return a copy so callers cannot edit the internal list.
     def get_transactions(self) -> list[Transaction]:
         return self._transactions.copy()
 
+    # Sum only transactions of the requested type.
     def _total_for_type(self, transaction_type: str) -> Decimal:
         amounts = (
             transaction.amount
@@ -36,6 +41,7 @@ class User:
         )
         return sum(amounts, Decimal("0.00"))
 
+    # Calculate income, expenses, and the resulting balance.
     def get_total_income(self) -> Decimal:
         return self._total_for_type("income")
 
@@ -45,6 +51,7 @@ class User:
     def get_balance(self) -> Decimal:
         return self.get_total_income() - self.get_total_expenses()
 
+    # Provide a default name and check custom names.
     @classmethod
     def get_default_username(cls) -> str:
         return cls.default_username
@@ -53,6 +60,7 @@ class User:
     def is_valid_username(username: object) -> bool:
         return isinstance(username, str) and bool(username.strip())
 
+    # Store the username without surrounding spaces.
     @property
     def username(self) -> str:
         return self._username

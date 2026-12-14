@@ -3,6 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 
+# Share validation and formatting across income and expenses.
 class Transaction(ABC):
     def __init__(
         self,
@@ -16,6 +17,7 @@ class Transaction(ABC):
         self.description = description
         self.transaction_date = transaction_date
 
+    # Format a transaction for display.
     def __str__(self) -> str:
         return (
             f"{self.get_type().title()}: ${self.amount:.2f} | "
@@ -23,6 +25,7 @@ class Transaction(ABC):
             f"Date: {self.transaction_date}"
         )
 
+    # Use the field names expected by the API and database.
     def to_dict(self) -> dict[str, str | int | float]:
         return {
             "type": self.get_type(),
@@ -32,6 +35,7 @@ class Transaction(ABC):
             "transaction_date": self.transaction_date.isoformat(),
         }
 
+    # Keep amounts positive and precise to the cent.
     @property
     def amount(self) -> Decimal:
         return self._amount
@@ -57,6 +61,7 @@ class Transaction(ABC):
 
         self._amount = normalized
 
+    # Require a positive category ID.
     @property
     def category_id(self) -> int:
         return self._category_id
@@ -70,6 +75,7 @@ class Transaction(ABC):
 
         self._category_id = value
 
+    # Trim the description when it changes.
     @property
     def description(self) -> str:
         return self._description
@@ -81,6 +87,7 @@ class Transaction(ABC):
 
         self._description = value.strip()
 
+    # Accept a calendar date without a time component.
     @property
     def transaction_date(self) -> date:
         return self._transaction_date
@@ -92,16 +99,19 @@ class Transaction(ABC):
 
         self._transaction_date = value
 
+    # Each subclass supplies its transaction type.
     @abstractmethod
     def get_type(self) -> str:
         pass
 
 
+# Label money received as income.
 class Income(Transaction):
     def get_type(self) -> str:
         return "income"
 
 
+# Label money spent as an expense.
 class Expense(Transaction):
     def get_type(self) -> str:
         return "expense"

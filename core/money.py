@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 MoneyInput = int | float | Decimal | str
 
 
+# Convert money inputs to exact decimal amounts.
 def validate_money(
     value: MoneyInput, field: str, *, allow_zero: bool = False
 ) -> Decimal:
@@ -19,6 +20,7 @@ def validate_money(
         requirement = "non-negative" if allow_zero else "positive"
         raise ValueError(f"{field} must be finite and {requirement}.")
 
+    # Reject partial cents before storing the amount.
     try:
         normalized = amount.quantize(Decimal("0.01"))
     except InvalidOperation as error:
@@ -28,6 +30,7 @@ def validate_money(
     return normalized
 
 
+# Check that converting to a float keeps the same cents.
 def to_storage_amount(amount: Decimal) -> float:
     """Keep the existing SQLite REAL format only when it preserves the cents."""
     stored = float(amount)
