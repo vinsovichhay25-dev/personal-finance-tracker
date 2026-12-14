@@ -13,6 +13,7 @@ from core.transaction import Expense, Income
 from database.db_manager import DatabaseManager
 from database.json_handler import JSONHandler
 
+# Configure Flask, the database path, and the upload limit.
 app = Flask(__name__)
 app.config.update(
     DATABASE=Path(app.root_path) / "finance_tracker.db",
@@ -20,12 +21,14 @@ app.config.update(
 )
 
 
+# Reuse one database manager per request.
 def database() -> DatabaseManager:
     if "database" not in g:
         g.database = DatabaseManager(app.config["DATABASE"])
     return g.database
 
 
+# Require a valid JSON object in the request body.
 def json_body() -> dict:
     if not request.is_json:
         raise ValueError("Expected a JSON request.")
@@ -38,6 +41,7 @@ def json_body() -> dict:
     return data
 
 
+# Return clear errors for invalid input, conflicts, and large uploads.
 @app.errorhandler(ValueError)
 @app.errorhandler(OverflowError)
 def invalid_data(error):
@@ -54,6 +58,7 @@ def too_large(error):
     return jsonify(error="The file exceeds the 10 MB limit."), 413
 
 
+# Keep browsers from caching financial API responses.
 @app.after_request
 def no_cache(response):
     if request.path.startswith("/api/"):
@@ -61,16 +66,19 @@ def no_cache(response):
     return response
 
 
+# Serve the main tracker page.
 @app.get("/")
 def home():
     return render_template("index.html")
 
 
+# List saved categories.
 @app.get("/api/categories")
 def categories():
     return jsonify([dict(row) for row in database().list_categories()])
 
 
+# Create a category from the submitted name and type.
 @app.post("/api/categories")
 def create_category():
     data = json_body()
@@ -81,6 +89,7 @@ def create_category():
     return jsonify(id=category_id), 201
 
 
+# Add the optional starter categories.
 @app.post("/api/categories/starter")
 def starter_categories():
     json_body()
@@ -88,12 +97,14 @@ def starter_categories():
     return "", 204
 
 
+# List transactions for the requested period.
 @app.get("/api/transactions")
 def transactions():
     rows = database().list_transactions(request.args.get("period"))
     return jsonify([dict(row) for row in rows])
 
 
+# Check the transaction type and date before saving.
 def transaction_fields() -> dict:
     data = json_body()
     kind = data.get("type")
@@ -107,6 +118,7 @@ def transaction_fields() -> dict:
     except (TypeError, ValueError) as error:
         raise ValueError("Use a valid date in YYYY-MM-DD format.") from error
 
+    # Validate the entry with the matching income or expense model.
     model = Income if kind == "income" else Expense
     try:
         entry = model(
@@ -122,12 +134,14 @@ def transaction_fields() -> dict:
     return fields
 
 
+# Save a new transaction and return its ID.
 @app.post("/api/transactions")
 def create_transaction():
     transaction_id = database().add_transaction(**transaction_fields())
     return jsonify(id=transaction_id), 201
 
 
+# Update an existing transaction by ID.
 @app.put("/api/transactions/<int:transaction_id>")
 def update_transaction(transaction_id):
     if not database().update_transaction(transaction_id, **transaction_fields()):
@@ -135,6 +149,7 @@ def update_transaction(transaction_id):
     return "", 204
 
 
+# Delete a transaction or report that it was missing.
 @app.delete("/api/transactions/<int:transaction_id>")
 def delete_transaction(transaction_id):
     if not database().delete_transaction(transaction_id):
@@ -142,6 +157,7 @@ def delete_transaction(transaction_id):
     return "", 204
 
 
+# Build the dashboard summary for the selected month.
 @app.get("/api/summary")
 def summary():
     period = validate_period(request.args.get("period", date.today().isoformat()[:7]))
@@ -149,6 +165,7 @@ def summary():
     db = database()
     history = []
     report = Report()
+    # Collect up to six months of history in date order.
     for offset in range(5, -1, -1):
         y, m = divmod(year * 12 + month - 1 - offset, 12)
         if y < 1:
@@ -165,6 +182,7 @@ def summary():
             amount = validate_money(row["amount"], "Amount")
             spending[category_id] = spending.get(category_id, Decimal(0)) + amount
 
+    # Compare category spending with each monthly limit.
     budgets = []
     for row in db.list_budgets(period):
         budget = Budget(row["category_id"], period, row["limit_amount"])
@@ -180,12 +198,14 @@ def summary():
     )
 
 
+# List budgets for the requested period.
 @app.get("/api/budgets")
 def budgets():
     rows = database().list_budgets(request.args.get("period"))
     return jsonify([dict(row) for row in rows])
 
 
+# Create or update a monthly budget.
 @app.post("/api/budgets")
 def save_budget():
     data = json_body()
@@ -198,6 +218,7 @@ def save_budget():
     return "", 204
 
 
+# Remove a budget by ID.
 @app.delete("/api/budgets/<int:budget_id>")
 def delete_budget(budget_id):
     if not database().delete_budget(budget_id):
@@ -205,6 +226,7 @@ def delete_budget(budget_id):
     return "", 204
 
 
+# Send the backup as a downloadable JSON file.
 @app.get("/api/backup")
 def backup():
     response = jsonify(JSONHandler(database()).backup_data())
@@ -214,6 +236,7 @@ def backup():
     return response
 
 
+# Require confirmation before replacing saved records.
 @app.post("/api/restore")
 def restore():
     data = json_body()
@@ -225,5 +248,6 @@ def restore():
         raise ValueError(str(error)) from error
 
 
+# Start the local development server.
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000)
