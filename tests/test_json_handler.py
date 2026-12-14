@@ -9,6 +9,7 @@ from database.db_manager import DatabaseManager
 from database.json_handler import JSONHandler
 
 
+# Prepare sample records for backup and restore tests.
 class JSONHandlerTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -37,6 +38,7 @@ class JSONHandlerTests(unittest.TestCase):
         self.backup_path = Path(self.temp_dir.name) / "backup.json"
         JSONHandler(self.source).export_to_json(self.backup_path)
 
+    # Protect the database and old backups during export.
     def test_export_cannot_overwrite_database(self):
         path = Path(self.source.db_path)
         before = path.read_bytes()
@@ -69,6 +71,7 @@ class JSONHandlerTests(unittest.TestCase):
             JSONHandler(self.source).export_to_json(self.backup_path)
         self.assertEqual(self.backup_path.read_bytes(), before)
 
+    # Check that a successful export includes recent changes.
     def test_export_replaces_existing_backup_with_latest_data(self):
         category_id = self.source.add_category("Books", "expense")
         self.source.save_budget(category_id, "2026-11", "19.95")
@@ -79,6 +82,7 @@ class JSONHandlerTests(unittest.TestCase):
         self.assertEqual(budgets[0]["category_name"], "Books")
         self.assertEqual(budgets[0]["limit_amount"], 19.95)
 
+    # Reject invalid amounts before replacing records.
     def test_invalid_money_does_not_replace_existing_data(self):
         target = DatabaseManager(Path(self.temp_dir.name) / "target.db")
         target.add_category("Keep", "expense")
@@ -96,6 +100,7 @@ class JSONHandlerTests(unittest.TestCase):
                     JSONHandler(target).restore_from_json(self.backup_path)
                 self.assertEqual(target.list_categories()[0]["name"], "Keep")
 
+    # Verify that restoring a backup replaces existing records.
     def test_export_and_restore_replaces_existing_database_data(self):
         target = DatabaseManager(Path(self.temp_dir.name) / "target.db")
         old_category_id = target.add_category("Old", "expense")
@@ -121,6 +126,7 @@ class JSONHandlerTests(unittest.TestCase):
         self.assertEqual(len(target.list_transactions()), 2)
         self.assertEqual(len(target.list_budgets()), 1)
 
+    # Protect saved data from malformed backups.
     def test_invalid_backup_does_not_replace_existing_data(self):
         target = DatabaseManager(Path(self.temp_dir.name) / "target.db")
         target.add_category("Keep", "expense")

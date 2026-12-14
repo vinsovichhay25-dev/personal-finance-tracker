@@ -9,6 +9,7 @@ from pathlib import Path
 from database.db_manager import DatabaseManager
 
 
+# Test SQLite operations in a temporary database.
 class DatabaseBudgetTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -17,6 +18,7 @@ class DatabaseBudgetTests(unittest.TestCase):
         self.database = DatabaseManager(database_path)
         self.category_id = self.database.add_category("Food", "expense")
 
+    # Check budget creation, category rules, and updates.
     def test_save_and_list_budget(self):
         self.database.save_budget(self.category_id, "2026-11", 100)
 
@@ -44,6 +46,7 @@ class DatabaseBudgetTests(unittest.TestCase):
         self.assertEqual(len(budgets), 1)
         self.assertEqual(budgets[0]["limit_amount"], 99.95)
 
+    # Prevent writes that lose cents.
     def test_create_and_update_reject_loss_of_cents(self):
         fields = ("2026-11-01", self.category_id, "expense")
         transaction_id = self.database.add_transaction(Decimal("1.23"), *fields)
@@ -56,6 +59,7 @@ class DatabaseBudgetTests(unittest.TestCase):
         self.assertEqual(len(self.database.list_transactions()), 1)
         self.assertEqual(self.database.get_transaction(transaction_id)["amount"], 1.23)
 
+    # Check the full transaction lifecycle.
     def test_transaction_crud(self):
         income_category_id = self.database.add_category("Salary", "income")
         transaction_id = self.database.add_transaction(
@@ -108,6 +112,7 @@ class DatabaseBudgetTests(unittest.TestCase):
             )
         )
 
+    # Reject invalid values and mismatched categories.
     def test_transaction_rejects_invalid_values_and_category_type_mismatch(self):
         with self.assertRaises(ValueError):
             self.database.add_transaction(
@@ -127,6 +132,7 @@ class DatabaseBudgetTests(unittest.TestCase):
                         "expense",
                     )
 
+    # Check the date column and migration from older databases.
     def test_transaction_schema_uses_shared_date_name(self):
         with closing(self.database.connect()) as connection, connection:
             columns = {
@@ -165,6 +171,7 @@ class DatabaseBudgetTests(unittest.TestCase):
         self.assertNotIn("date", columns)
         self.assertEqual(row["transaction_date"], "2026-11-01")
 
+    # Reject invalid budget months and limits.
     def test_save_budget_rejects_invalid_period_and_limit(self):
         for period in ("2026-99", "abcd-xy"):
             with self.subTest(period=period):

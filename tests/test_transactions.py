@@ -9,6 +9,7 @@ from core.transaction import Expense, Income, Transaction
 from core.user import User
 
 
+# Check usernames, balances, and transaction ownership.
 class UserTests(unittest.TestCase):
     def test_username_cannot_be_empty_or_non_string(self):
         for name in ("", "   ", None, 123):
@@ -28,6 +29,7 @@ class UserTests(unittest.TestCase):
     def test_default_username(self):
         self.assertEqual(User.get_default_username(), "Guest")
 
+    # Check empty balances and decimal precision.
     def test_empty_user_balance(self):
         user = User("Alex")
         totals = (user.get_total_income(), user.get_total_expenses(), user.get_balance())
@@ -44,6 +46,7 @@ class UserTests(unittest.TestCase):
         self.assertEqual(user.get_total_income(), Decimal("0.30"))
         self.assertEqual(user.get_balance(), Decimal("0.00"))
 
+    # Prevent unintended list changes and duplicate entries.
     def test_get_transactions_returns_copy(self):
         user = User("Alex")
         expense = Expense(5, 1, "Lunch", date.today())
@@ -72,6 +75,7 @@ class UserTests(unittest.TestCase):
 
         self.assertEqual(user.get_total_expenses(), 10)
 
+    # Check totals and transaction removal.
     def test_financial_calculations(self):
         user = User("Alex")
         user.add_transaction(
@@ -109,6 +113,7 @@ class UserTests(unittest.TestCase):
             user.add_transaction("Not a transaction")
 
 
+# Check the shared rules for income and expense entries.
 class TransactionTests(unittest.TestCase):
     def test_transaction_cannot_be_instantiated(self):
         with self.assertRaises(TypeError):
@@ -128,6 +133,7 @@ class TransactionTests(unittest.TestCase):
             },
         )
 
+    # Validate descriptions and calendar dates.
     def test_description_must_be_string(self):
         with self.assertRaises(TypeError):
             Expense(10, 1, None, date.today())
@@ -140,6 +146,7 @@ class TransactionTests(unittest.TestCase):
                     transaction.transaction_date = value
         self.assertEqual(transaction.to_dict()["transaction_date"], "2026-12-01")
 
+    # Check amount precision, range, and type.
     def test_amount_rejects_partial_cents_and_preserves_previous_value(self):
         transaction = Expense(Decimal("1.200"), 1, "Lunch", date.today())
         for value in (0.004, Decimal("1.005")):
@@ -167,6 +174,7 @@ class TransactionTests(unittest.TestCase):
                 with self.assertRaises(TypeError):
                     Income(amount, 1, "Monthly salary", date.today())
 
+    # Require a positive integer category ID.
     def test_category_id_must_be_positive_integer(self):
         for category_id in (0, -1):
             with self.subTest(category_id=category_id):

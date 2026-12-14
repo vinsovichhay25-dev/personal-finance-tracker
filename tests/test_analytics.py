@@ -7,6 +7,7 @@ from analytics.category import Category
 from analytics.report import Report
 
 
+# Check budget limits, category rules, and monthly reports.
 class AnalyticsTests(unittest.TestCase):
     def test_spending_exactly_the_budget_is_not_over_budget(self):
         transactions = [
@@ -26,6 +27,7 @@ class AnalyticsTests(unittest.TestCase):
         self.assertTrue(budget.check_progress(0.31)["over_budget"])
         self.assertEqual(budget.check_progress(0)["remaining"], Decimal("0.30"))
 
+    # Reject invalid money inputs.
     def test_budget_rejects_booleans_and_partial_cents(self):
         budget = Budget(1, "2026-12", 100)
         for amount in (True, False, 0.004, "1.005"):
@@ -35,6 +37,7 @@ class AnalyticsTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     budget.check_progress(amount)
 
+    # Check category cleanup and allowed types.
     def test_category_normalizes_name_and_kind(self):
         category = Category(" Food ", " EXPENSE ")
 
@@ -45,6 +48,7 @@ class AnalyticsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Category("Food", "saving")
 
+    # Check period and spending validation.
     def test_budget_rejects_invalid_period_and_limit(self):
         for period in ("2026-99", "abcd-xy"):
             with self.subTest(period=period):
@@ -64,6 +68,7 @@ class AnalyticsTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     budget.check_progress(amount_spent)
 
+    # Require a full year and month for reports.
     def test_report_requires_exact_month(self):
         report = Report()
         transactions = [

@@ -6,6 +6,7 @@ from app import app
 from database.db_manager import DatabaseManager
 
 
+# Exercise the Flask API with a temporary database.
 class AppTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -15,6 +16,7 @@ class AppTests(unittest.TestCase):
         app.config.update(TESTING=True, DATABASE=self.path)
         self.client = app.test_client()
 
+    # Build sample categories and transactions for requests.
     def add_category(self, name="Food", kind="expense"):
         response = self.client.post("/api/categories", json={"name": name, "kind": kind})
         self.assertEqual(response.status_code, 201)
@@ -26,6 +28,7 @@ class AppTests(unittest.TestCase):
             transaction_date="2026-12-13", description="Lunch",
         )
 
+    # Check the empty app and optional starter data.
     def test_home_and_empty_database(self):
         page = self.client.get("/")
         self.assertEqual(page.status_code, 200)
@@ -46,6 +49,7 @@ class AppTests(unittest.TestCase):
         duplicate = self.client.post("/api/categories", json={"name": "Food", "kind": "expense"})
         self.assertEqual(duplicate.status_code, 409)
 
+    # Check monthly history and transaction updates.
     def test_first_supported_month_has_no_year_zero_history(self):
         response = self.client.get("/api/summary?period=0001-01")
         self.assertEqual(response.status_code, 200)
@@ -66,6 +70,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(self.client.delete(path).status_code, 204)
         self.assertEqual(self.client.delete(path).status_code, 404)
 
+    # Make sure rejected writes leave saved data unchanged.
     def test_invalid_writes_do_not_change_records(self):
         entry = self.entry(self.add_category())
         for invalid in (
@@ -77,6 +82,7 @@ class AppTests(unittest.TestCase):
                 self.assertEqual(result.status_code, 400)
         self.assertEqual(self.client.get("/api/transactions").json, [])
 
+    # Compare summary totals with recorded spending.
     def test_summary_and_budget_match_saved_transactions(self):
         food = self.add_category()
         salary = self.add_category("Salary", "income")
@@ -98,6 +104,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(self.client.delete(f"/api/budgets/{updated['id']}").status_code, 204)
         self.assertEqual(self.client.get("/api/budgets").json, [])
 
+    # Check restore confirmation and backup recovery.
     def test_backup_restore_needs_confirmation_and_valid_data(self):
         self.add_category()
         response = self.client.get("/api/backup")
