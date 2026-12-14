@@ -1,3 +1,4 @@
+# Group transactions by name and type.
 class Category:
     def __init__(self, name: str, kind: str) -> None:
         if not isinstance(name, str):
@@ -7,6 +8,7 @@ class Category:
         if not normalized_name:
             raise ValueError("Category name cannot be empty.")
 
+        # Accept only income or expense after trimming and lowercasing.
         if not isinstance(kind, str):
             raise TypeError("Category kind must be a string.")
 
@@ -17,5 +19,6 @@ class Category:
         self.name = normalized_name
         self.kind = normalized_kind
 
+    # Display the category name with its type.
     def __str__(self) -> str:
         return f"{self.name}({self.kind})"

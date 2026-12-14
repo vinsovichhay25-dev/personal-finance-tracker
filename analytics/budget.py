@@ -4,6 +4,7 @@ from decimal import Decimal
 from core.money import MoneyInput, validate_money
 
 
+# Check that the period is a real month in YYYY-MM format.
 def validate_period(period: str) -> str:
     if not isinstance(period, str) or len(period) != 7 or period[4] != "-":
         raise ValueError("Period must use YYYY-MM format, such as 2026-11.")
@@ -21,10 +22,12 @@ def validate_period(period: str) -> str:
     return period
 
 
+# Require a positive limit in whole cents.
 def validate_budget_limit(limit_amount: MoneyInput) -> Decimal:
     return validate_money(limit_amount, "Budget limit")
 
 
+# Set one monthly spending limit for a category.
 class Budget:
     def __init__(
         self, category_id: int, period: str, limit_amount: MoneyInput
@@ -40,6 +43,7 @@ class Budget:
         self.period = validate_period(period)
         self.limit_amount = validate_budget_limit(limit_amount)
 
+    # Show how much is left and whether spending exceeds the limit.
     def check_progress(self, amount_spent: MoneyInput) -> dict[str, Decimal | bool]:
         amount_spent = validate_money(amount_spent, "Amount spent", allow_zero=True)
         remaining = self.limit_amount - amount_spent
