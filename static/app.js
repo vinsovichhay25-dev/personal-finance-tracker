@@ -25,6 +25,8 @@ const pages = {
 const today = new Date();
 const localDate = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 let selectedMonth = sessionStorage.getItem("period") || localDate.slice(0, 7);
+// Track clicks separately from the month whose records are currently visible.
+let requestedMonth = selectedMonth;
 let page = "dashboard";
 let data = null;
 let editingId = null;
@@ -184,8 +186,10 @@ function assignCategoryColors(categories) {
 }
 
 // Load the selected month and ignore outdated responses.
-async function loadMonth(period = selectedMonth) {
+async function loadMonth(period = requestedMonth) {
   const number = ++requestNumber;
+  requestedMonth = period;
+  updateMonthButtons();
   try {
     const result = await api("/api/summary?period=" + encodeURIComponent(period));
     if (number !== requestNumber) return;
@@ -199,6 +203,8 @@ async function loadMonth(period = selectedMonth) {
     return true;
   } catch (error) {
     if (number !== requestNumber) return;
+    requestedMonth = selectedMonth;
+    updateMonthButtons();
     byId("connection").classList.remove("online");
     byId("connection").textContent = "Connection unavailable";
     notice(error.message, true);
@@ -212,9 +218,14 @@ async function loadMonth(period = selectedMonth) {
   }
 }
 
-// Move forward or backward by month.
+function updateMonthButtons() {
+  byId("prevMonth").disabled = requestedMonth === "0001-01";
+  byId("nextMonth").disabled = requestedMonth === "9999-12";
+}
+
+// Count every click, even while an earlier month's response is still pending.
 function changeMonth(offset) {
-  const date = new Date(selectedMonth + "-01T00:00:00Z");
+  const date = new Date(requestedMonth + "-01T00:00:00Z");
   date.setUTCMonth(date.getUTCMonth() + offset);
   notice();
   loadMonth(date.toISOString().slice(0, 7));
@@ -242,8 +253,6 @@ function renderPage() {
   }
   byId("periodPicker").hidden = ["backup", "settings"].includes(page);
   byId("monthLabel").textContent = monthName(selectedMonth);
-  byId("prevMonth").disabled = selectedMonth === "0001-01";
-  byId("nextMonth").disabled = selectedMonth === "9999-12";
   if (!data) {
     for (const section of document.querySelectorAll("[data-pages]")) section.hidden = true;
     return;
@@ -268,9 +277,16 @@ function renderPage() {
 
 // Handle navigation links and month controls.
 window.addEventListener("hashchange", () => {
-  byId("confirmDlg").close();
+  for (const modal of document.querySelectorAll("dialog[open]")) modal.close();
   if (data) notice();
   renderPage();
+  window.scrollTo(0, 0);
+});
+// Selecting the current page again does not fire hashchange.
+byId("nav").addEventListener("click", event => {
+  const link = event.target.closest("a");
+  if (link?.hash !== location.hash || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
   window.scrollTo(0, 0);
 });
 document.querySelector(".skip").onclick = event => {
@@ -297,7 +313,7 @@ function drawMonthPicker() {
     const key = String(pickerYear).padStart(4, "0") + "-" + String(i).padStart(2, "0");
     const button = document.createElement("button");
     button.textContent = monthName(key, true);
-    button.setAttribute("aria-pressed", String(key === selectedMonth));
+    button.setAttribute("aria-pressed", String(key === requestedMonth));
     button.onclick = () => selectMonth(key);
     grid.append(button);
   }
@@ -312,7 +328,7 @@ function selectMonth(key) {
 
 // Connect the year, close, and current-month buttons.
 byId("chooseMonth").onclick = () => {
-  pickerYear = Number(selectedMonth.slice(0, 4));
+  pickerYear = Number(requestedMonth.slice(0, 4));
   drawMonthPicker();
   byId("monthDlg").showModal();
 };
@@ -365,6 +381,7 @@ categoryInput.onchange = () => {
 
 // Prepare the form for a new or existing transaction.
 function openForm(entry = null, preferredKind = null) {
+  if (form.inert) return;
   editingId = entry?.id;
   form.reset();
   byId("formError").hidden = true;

@@ -1,3 +1,6 @@
+/* """ Yean Selaronan """ */
+
+
 /* Theme and shared controls */
 :root {
   color-scheme: light;
@@ -412,16 +415,20 @@ dialog h2 { font-size: 22px; }
   .leg { min-width: 120px; }
 }
 @media (max-width: 1020px) {
-  :root { --rail: 0px; }
+  :root {
+    --rail: 0px;
+    --nav-clearance: calc(80px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--nav-clearance);
+  }
   .sidebar { inset: auto 0 0; width: 100%; padding: 5px 10px max(5px, env(safe-area-inset-bottom)); border: none; border-top: 1px solid var(--line); }
   .brand, .nav-title, .profile { display: none; }
   #nav { display: grid; grid-template-columns: repeat(6, 1fr); }
   #nav a { min-height: 55px; flex-direction: column; justify-content: center; gap: 4px; padding: 3px 0; margin: 0; font-size: 12px; }
   .side-footer { display: none; }
-  #view { padding: 22px 20px calc(92px + env(safe-area-inset-bottom)); }
+  #view { padding: 22px 20px calc(var(--nav-clearance) + 12px); }
   .actions { order: 1; }
   #toast {
-    bottom: calc(80px + env(safe-area-inset-bottom));
+    bottom: var(--nav-clearance);
     inset-inline: 0; width: fit-content; margin-inline: auto;
   }
 }

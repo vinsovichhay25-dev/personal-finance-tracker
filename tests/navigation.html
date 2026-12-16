@@ -1,0 +1,79 @@
+<!doctype html>
+<title>Navigation tests running</title>
+<body>
+<script>
+const frame = document.createElement("iframe");
+const win = () => frame.contentWindow;
+const find = selector => frame.contentDocument.querySelector(selector);
+const pause = () => new Promise(resolve => setTimeout(resolve, 30));
+
+async function expect(predicate, message) {
+  for (let i = 0; i < 100; i++) {
+    if (predicate()) return;
+    await pause();
+  }
+  throw new Error(message);
+}
+
+async function onPage(page) {
+  await expect(() => win().location.hash === "#" + page &&
+    find("#heading").textContent.toLowerCase() === page &&
+    find('#nav a[aria-current="page"]').hash === "#" + page &&
+    !find("dialog[open]"), "Blocked or incorrect page: " + page);
+}
+
+async function navigate(page, selector = '#nav a[href="#' + page + '"]') {
+  const link = find(selector);
+  link.scrollIntoView({block: "nearest"});
+  const rect = link.getBoundingClientRect();
+  const hit = frame.contentDocument.elementFromPoint(
+    rect.left + rect.width / 2, rect.top + rect.height / 2
+  );
+  if (hit?.closest("a") !== link) throw new Error("Covered link: " + selector);
+  hit.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
+  await onPage(page);
+}
+
+async function run() {
+  sessionStorage.setItem("period", "2026-12");
+  frame.src = "/#settings";
+  document.body.append(frame);
+  await expect(() => find("#connection")?.classList.contains("online"), "Startup failed");
+  for (const [width, height] of [[1366, 768], [390, 844], [844, 390]]) {
+    frame.width = width;
+    frame.height = height;
+    await pause();
+    for (const page of ["dashboard", "transactions", "budgets", "reports", "backup", "settings"]) {
+      await navigate(page);
+    }
+    await navigate("dashboard");
+    await navigate("transactions", "#viewAll");
+    await navigate("budgets", "#bell");
+    await navigate("settings", "#budgetForm a");
+  }
+
+  for (const button of ["#chooseMonth", "#addBtn"]) {
+    await navigate("dashboard");
+    find(button).click();
+    if (!find("dialog[open]")) throw new Error("Dialog did not open");
+    win().history.back();
+    await onPage("settings");
+    win().history.forward();
+    await onPage("dashboard");
+    await navigate("settings");
+  }
+
+  await navigate("reports");
+  win().scrollTo(0, frame.contentDocument.body.scrollHeight);
+  if (!win().scrollY) throw new Error("Expected a scrollable report");
+  await navigate("reports");
+  await expect(() => win().scrollY === 0, "Active link did not return to top");
+  find("#prevMonth").click();
+  find("#prevMonth").click();
+  await expect(() => find("#monthLabel").textContent === "October 2026" &&
+    find("#reportBody td").textContent === "October 2026", "Rapid month clicks lost");
+  document.title = "PASS";
+}
+
+run().catch(error => { document.title = "FAIL " + error.message; });
+</script>
