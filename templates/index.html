@@ -197,8 +197,8 @@
 
         <section class="card pad" data-pages="reports" hidden>
             <div class="hd"><h2>Monthly breakdown</h2></div>
-            <div class="tw" tabindex="0" aria-label="Monthly summary">
-                <table>
+            <div class="tw">
+                <table aria-label="Monthly breakdown">
                     <thead><tr>
                         <th>Month</th><th class="r">Income</th><th class="r">Expenses</th>
                         <th class="r">Net balance</th><th class="r">Savings rate</th>
@@ -235,7 +235,9 @@
                 <span class="chip expense"><svg class="icon" aria-hidden="true"><use href="#i-backup"/></svg></span>
                 <h2>Restore from a backup</h2>
                 <p>This replaces all current records. Download a backup first.</p>
-                <label class="fld">Backup file<input type="file" id="restoreFile" accept=".json,application/json" required></label>
+                <p class="sub">Maximum JSON file size is {{ config.MAX_BACKUP_BYTES // 1048576 }} MiB.</p>
+                <label class="fld">Backup file<input type="file" id="restoreFile" accept=".json,application/json"
+                    data-max-bytes="{{ config.MAX_BACKUP_BYTES }}" required></label>
                 <button type="submit" class="btn2">Restore data</button>
             </form>
         </section>
@@ -245,7 +247,7 @@
                 <h2>Categories</h2>
                 <div id="categoryList" class="tags"></div>
                 <form class="form" id="categoryForm">
-                    <label class="fld">Category name<input id="categoryName" required maxlength="60" placeholder="e.g. Education"></label>
+                    <label class="fld">Category name<input id="categoryName" required pattern=".*\S.*" maxlength="60" placeholder="e.g. Education"></label>
                     <label class="fld">Type<select id="categoryKind">
                         <option value="expense">Expense</option><option value="income">Income</option>
                     </select></label>
@@ -254,7 +256,7 @@
             </div>
             <form class="card pad form" id="settingsForm">
                 <h2>Display preferences</h2>
-                <label class="fld">Display name<input id="displayName" required maxlength="32"></label>
+                <label class="fld">Display name<input id="displayName" required pattern=".*\S.*" maxlength="32"></label>
                 <label class="fld">KHR per US dollar<input id="exchangeRate" type="number" min="1" step="1" max="1000000" required></label>
                 <label class="fld">Theme<select id="theme">
                     <option value="light">Light</option><option value="dark">Dark</option>
@@ -301,7 +303,7 @@
                 <label class="fld">Date<input id="fDate" name="transaction_date" min="0001-01-01" max="9999-12-31" type="date" required></label>
             </div>
             <label class="fld" id="newCategoryField" hidden>New category name
-                <input id="newCategoryName" maxlength="60" placeholder="e.g. Groceries">
+                <input id="newCategoryName" pattern=".*\S.*" maxlength="60" placeholder="e.g. Groceries">
             </label>
             <label class="fld">Description
                 <input id="fDesc" name="description" type="text" placeholder="What was it for?" pattern=".*\S.*" title="Enter a description" required>
@@ -310,6 +312,17 @@
             <div class="row2">
                 <button type="button" class="btn2" id="cancelBtn">Cancel</button>
                 <button type="submit" class="cta" id="saveEntry">Save transaction</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="confirmDlg" aria-labelledby="confirmTitle" aria-describedby="confirmDetail confirmMessage">
+        <form method="dialog" class="form">
+            <h2 id="confirmTitle"></h2>
+            <strong id="confirmDetail"></strong>
+            <p id="confirmMessage"></p>
+            <div class="row2">
+                <button class="btn2" id="confirmCancel" type="submit" autofocus>Cancel</button>
+                <button class="cta" id="confirmProceed" type="button"></button>
             </div>
         </form>
     </dialog>
@@ -326,7 +339,7 @@
         <div class="months" id="monthGrid"></div>
         <button class="lnk" id="currentMonth">Go to current month <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
     </dialog>
-    <div id="toast" role="status" hidden></div>
+    <div id="toast" role="status" aria-atomic="true"></div>
     <script src="../static/app.js"></script>
 </body>
 </html>

@@ -8,7 +8,10 @@ const categoryInput = byId("fCat");
 const amountInput = byId("fAmt");
 // Set the currency format, chart colors, and page labels.
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const colors = ["#e0547c", "#8271d6", "#269f98", "#e89c49", "#6096eb", "#ba75c5", "#9ca846"];
+const expenseColors = [
+  "#e0547c", "#8271d6", "#269f98", "#e89c49", "#6096eb", "#ba75c5",
+  "#9ca846", "#be5033", "#3585a1", "#cfaa24", "#965d83", "#539b50"
+];
 const pages = {
   dashboard: ["Dashboard", "Your monthly overview."],
   transactions: ["Transactions", "Search, edit or remove records for this month."],
@@ -27,23 +30,72 @@ let data = null;
 let editingId = null;
 let requestNumber = 0;
 
-// Show a temporary confirmation message.
+// Keep the live region mounted so screen readers can announce each update.
 let toastTimer;
-function feedback(message) {
-  const toast = byId("toast");
-  toast.textContent = message;
-  toast.hidden = false;
+function clearFeedback() {
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
+  byId("toast").textContent = "";
+}
+
+function feedback(message) {
+  clearFeedback();
+  byId("toast").textContent = message;
+  toastTimer = setTimeout(clearFeedback, 3200);
 }
 
 // Display notices in the open form or on the page.
 function notice(message = "", error = false) {
+  if (message) clearFeedback();
   const box = byId(dialog.open ? "formError" : "notice");
   box.textContent = message;
   box.hidden = !message;
   box.classList.toggle("neg", error);
 }
+
+// Keep the browser's validation rules and explain how to correct each field.
+const fieldMessages = {
+  fAmt: "Enter an amount of at least $0.01 using up to two decimal places.",
+  fDate: "Choose a valid transaction date.",
+  fDesc: "Enter a transaction description.",
+  newCategoryName: "Enter a name for your new category.",
+  categoryName: "Enter a category name.",
+  displayName: "Enter a display name.",
+  exchangeRate: "Enter a whole number from 1 to 1,000,000 KHR per US dollar.",
+  budgetCategory: "Choose an expense category.",
+  budgetLimit: "Enter a limit of at least $0.01 using up to two decimal places.",
+  restoreFile: "Choose a JSON backup file."
+};
+
+function clearFieldError(field) {
+  byId(field.id + "Error")?.remove();
+  field.removeAttribute("aria-invalid");
+  field.removeAttribute("aria-describedby");
+}
+
+function showFieldError(field, message) {
+  clearFieldError(field);
+  const error = document.createElement("span");
+  error.id = field.id + "Error";
+  error.className = "field-error";
+  error.textContent = message;
+  field.closest(".fld").append(error);
+  field.setAttribute("aria-invalid", "true");
+  field.setAttribute("aria-describedby", error.id);
+}
+
+for (const [id, message] of Object.entries(fieldMessages)) {
+  const field = byId(id);
+  field.addEventListener("invalid", event => {
+    event.preventDefault();
+    showFieldError(field, message);
+    if (field === field.form.querySelector(":invalid")) field.focus();
+  });
+  field.addEventListener("input", () => clearFieldError(field));
+}
+
+document.addEventListener("reset", event => {
+  event.target.querySelectorAll('[aria-invalid="true"]').forEach(clearFieldError);
+});
 
 // Send API requests and handle JSON, downloads, and errors.
 async function api(path, method = "GET", body) {
@@ -55,14 +107,23 @@ async function api(path, method = "GET", body) {
   if (path === "/api/restore") {
     options.headers["X-Confirm-Restore"] = "replace";
   }
-  const response = await fetch(path, options);
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new Error("Cannot connect to the tracker. Check that Flask is running and reload the page.");
+  }
   if (response.status === 204) return null;
   if (!response.headers.get("content-type")?.includes("application/json")) {
-    throw new Error("Cannot reach the API. Open the Flask app on port 5000.");
+    throw new Error("The tracker returned an unexpected response. Reload the page and try again.");
   }
   if (response.ok && path === "/api/backup") return response.blob();
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Request failed.");
+  if (!response.ok) {
+    const error = new Error(result.error || "Request failed. Reload the page and try again.");
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
 
@@ -80,11 +141,46 @@ async function runAction(button, action) {
   }
 }
 
+// Only the explicit action button can change records. Escape and Cancel just close the dialog.
+function confirmAction(button, { title, detail, message, label }, action) {
+  const modal = byId("confirmDlg");
+  if (modal.open || button.disabled) return;
+  byId("confirmTitle").textContent = title;
+  byId("confirmDetail").textContent = detail;
+  byId("confirmMessage").textContent = message;
+  const proceed = byId("confirmProceed");
+  proceed.textContent = label;
+  proceed.onclick = () => {
+    if (!modal.open) return;
+    modal.close();
+    runAction(button, action);
+  };
+  modal.onclose = () => {
+    if (!modal.open) proceed.onclick = null;
+  };
+  modal.showModal();
+}
+
 // Format the month for display.
 function monthName(period, short = false) {
   return new Date(period + "-01T00:00:00Z").toLocaleDateString("en-US", {
     month: short ? "short" : "long", year: short ? undefined : "numeric", timeZone: "UTC"
   });
+}
+
+// Use all categories in ID order so spending and alphabetical sorting never shift colors.
+function assignCategoryColors(categories) {
+  let expenseIndex = 0;
+  for (const category of [...categories].sort((a, b) => a.id - b.id)) {
+    if (category.kind === "income") {
+      category.color = "#10B981";
+      continue;
+    }
+    // Beyond the palette, space new hues around the color wheel by the golden angle.
+    const hue = (expenseIndex * 137.508) % 360;
+    category.color = expenseColors[expenseIndex] ?? `hsl(${hue} 65% 46%)`;
+    expenseIndex++;
+  }
 }
 
 // Load the selected month and ignore outdated responses.
@@ -94,9 +190,7 @@ async function loadMonth(period = selectedMonth) {
     const result = await api("/api/summary?period=" + encodeURIComponent(period));
     if (number !== requestNumber) return;
     data = result;
-    for (const c of data.categories) {
-      c.color = c.kind === "income" ? "#10B981" : colors[(c.id - 1) % colors.length];
-    }
+    assignCategoryColors(data.categories);
     selectedMonth = period;
     sessionStorage.setItem("period", period);
     byId("connection").textContent = "SQLite connected";
@@ -174,6 +268,7 @@ function renderPage() {
 
 // Handle navigation links and month controls.
 window.addEventListener("hashchange", () => {
+  byId("confirmDlg").close();
   if (data) notice();
   renderPage();
   window.scrollTo(0, 0);
@@ -241,6 +336,8 @@ function showCategoryField() {
   const creating = categoryInput.value === "new";
   byId("newCategoryField").hidden = !creating;
   byId("newCategoryName").required = creating;
+  byId("newCategoryName").disabled = !creating;
+  if (!creating) clearFieldError(byId("newCategoryName"));
 }
 
 // Match the form options to income or expense.
@@ -305,8 +402,22 @@ form.onsubmit = async event => {
   } finally {
     form.inert = false;
     save.textContent = label;
+    form.querySelector('[aria-invalid="true"]')?.focus();
   }
 };
+
+async function createCategory(field, kind) {
+  const name = field.value.trim();
+  try {
+    const created = await api("/api/categories", "POST", { name, kind });
+    return { id: created.id, name, kind };
+  } catch (error) {
+    if (error.status !== 409) throw error;
+    showFieldError(field, "This name is already in use. Choose a different category name.");
+    field.focus();
+    return null;
+  }
+}
 
 // Collect the transaction details for the API.
 async function saveTransaction() {
@@ -318,10 +429,9 @@ async function saveTransaction() {
   };
   // Create a new category first if the user requested one.
   if (categoryInput.value === "new") {
-    const name = byId("newCategoryName").value.trim();
-    if (!name) throw new Error("Enter a name for your new category.");
-    const created = await api("/api/categories", "POST", { name, kind: entryKind });
-    data.categories.push({ id: created.id, name, kind: entryKind });
+    const created = await createCategory(byId("newCategoryName"), entryKind);
+    if (!created) return;
+    data.categories.push(created);
     chooseType(entryKind);
     categoryInput.value = created.id;
   }
@@ -419,8 +529,12 @@ function renderTransactions() {
     row.cells[3].classList.add(income ? "pos" : "neg");
     row.querySelector(".edit").onclick = () => openForm(entry);
     row.querySelector(".delete").onclick = event => {
-      if (!confirm("Delete " + (entry.description || category.name) + " (" + usd.format(entry.amount) + ")?")) return;
-      runAction(event.currentTarget, async () => {
+      confirmAction(event.currentTarget, {
+        title: "Delete transaction?",
+        detail: `${entry.description || category.name} · ${usd.format(entry.amount)} · ${entry.transaction_date}`,
+        message: "This permanently deletes the transaction and updates your monthly totals.",
+        label: "Delete transaction"
+      }, async () => {
         await api("/api/transactions/" + entry.id, "DELETE");
         if (await loadMonth()) feedback("Transaction deleted.");
       });
@@ -487,18 +601,24 @@ function renderSummary() {
 
   // List monthly results from newest to oldest.
   const body = byId("reportBody");
+  const headers = body.closest("table").tHead.rows[0].cells;
   body.replaceChildren();
   for (const m of [...data.history].reverse()) {
     const row = body.insertRow();
     row.insertCell().textContent = monthName(m.period);
-    for (const value of [m.income, m.expenses, m.net_balance]) {
+    const values = [
+      usd.format(m.income), usd.format(m.expenses), usd.format(m.net_balance),
+      (m.savings_rate * 100).toFixed(1) + "%"
+    ];
+    for (const value of values) {
       const cell = row.insertCell();
       cell.className = "r";
-      cell.textContent = usd.format(value);
+      const label = document.createElement("span");
+      label.className = "report-label";
+      label.setAttribute("aria-hidden", "true");
+      label.textContent = headers[cell.cellIndex].textContent;
+      cell.append(label, value);
     }
-    const rateCell = row.insertCell();
-    rateCell.className = "r";
-    rateCell.textContent = (m.savings_rate * 100).toFixed(1) + "%";
   }
 }
 
@@ -641,6 +761,7 @@ function renderCategoryDonut(categories) {
 
 // Load the saved limit for the selected category.
 function fillBudgetLimit() {
+  clearFieldError(byId("budgetLimit"));
   const id = Number(byId("budgetCategory").value);
   const budget = data.budgets.find(b => b.category_id === id);
   byId("budgetLimit").value = budget ? budget.limit_amount.toFixed(2) : "";
@@ -683,8 +804,12 @@ function renderBudgets() {
     remove.className = "lnk";
     remove.textContent = "Remove";
     remove.onclick = () => {
-      if (!confirm("Remove this month's limit for " + budget.category_name + "?")) return;
-      runAction(remove, async () => {
+      confirmAction(remove, {
+        title: "Remove budget limit?",
+        detail: `${budget.category_name} · ${usd.format(budget.limit_amount)} · ${monthName(budget.period)}`,
+        message: "Only this month's limit will be removed. Your transactions will stay unchanged.",
+        label: "Remove limit"
+      }, async () => {
         await api("/api/budgets/" + budget.id, "DELETE");
         if (await loadMonth()) feedback("Budget removed.");
       });
@@ -723,6 +848,8 @@ byId("themeBtn").onclick = () => {
 
 // Load saved preferences and categories.
 function renderSettings() {
+  clearFieldError(byId("displayName"));
+  clearFieldError(byId("exchangeRate"));
   byId("displayName").value = localStorage.getItem("displayName") || "Guest";
   byId("exchangeRate").value = localStorage.getItem("exchangeRate") || 4000;
   const list = byId("categoryList");
@@ -739,7 +866,6 @@ function renderSettings() {
 byId("settingsForm").onsubmit = event => {
   event.preventDefault();
   const name = byId("displayName").value.trim();
-  if (!name) return notice("Enter a display name.", true);
   localStorage.setItem("displayName", name);
   localStorage.setItem("exchangeRate", byId("exchangeRate").value);
   setTheme(byId("theme").value);
@@ -751,10 +877,8 @@ byId("settingsForm").onsubmit = event => {
 byId("categoryForm").onsubmit = event => {
   event.preventDefault();
   runAction(event.submitter, async () => {
-    await api("/api/categories", "POST", {
-      name: byId("categoryName").value.trim(),
-      kind: byId("categoryKind").value
-    });
+    const created = await createCategory(byId("categoryName"), byId("categoryKind").value);
+    if (!created) return;
     byId("categoryName").value = "";
     if (await loadMonth()) feedback("Category added.");
   });
@@ -773,9 +897,21 @@ byId("download").onclick = event => runAction(event.currentTarget, async () => {
 // Ask for confirmation before restoring a backup.
 byId("restoreForm").onsubmit = event => {
   event.preventDefault();
-  const file = byId("restoreFile").files[0];
-  if (!file || !confirm("Replace ALL categories, transactions and budgets with this backup?")) return;
-  runAction(event.submitter, async () => {
+  const field = byId("restoreFile");
+  const file = field.files[0];
+  const maxBytes = Number(field.dataset.maxBytes);
+  if (file?.size > maxBytes) {
+    showFieldError(field, `Choose a backup no larger than ${maxBytes / 1048576} MiB.`);
+    field.focus();
+    return;
+  }
+  if (!file) return;
+  confirmAction(event.submitter, {
+    title: "Replace all records?",
+    detail: file.name,
+    message: "This backup will replace all categories, transactions and budgets for every month. Download a copy of your current records first.",
+    label: "Replace all records"
+  }, async () => {
     const counts = await api("/api/restore", "POST", await file.text());
     byId("restoreForm").reset();
     notice("Restored " + counts.transactions + " transactions, " + counts.budgets +
