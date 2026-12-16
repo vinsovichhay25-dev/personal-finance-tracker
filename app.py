@@ -10,7 +10,7 @@ from analytics.budget import Budget, validate_period
 from analytics.report import Report
 from core.money import validate_money
 from core.transaction import Expense, Income
-from database.db_manager import DatabaseManager
+from database.db_manager import DatabaseManager, DuplicateCategoryError
 from database.json_handler import JSONHandler
 
 # Configure Flask, the database path, and the upload limit.
@@ -18,6 +18,7 @@ app = Flask(__name__)
 app.config.update(
     DATABASE=Path(app.root_path) / "finance_tracker.db",
     MAX_CONTENT_LENGTH=10 * 1024 * 1024,
+    MAX_BACKUP_BYTES=32 * 1024 * 1024,
 )
 
 
@@ -55,7 +56,8 @@ def invalid_record(error):
 
 @app.errorhandler(413)
 def too_large(error):
-    return jsonify(error="The file exceeds the 10 MB limit."), 413
+    limit = request.max_content_length / (1024 * 1024)
+    return jsonify(error=f"The request exceeds the {limit:g} MiB limit."), 413
 
 
 # Keep browsers from caching financial API responses.
@@ -84,6 +86,8 @@ def create_category():
     data = json_body()
     try:
         category_id = database().add_category(data.get("name"), data.get("kind"))
+    except DuplicateCategoryError as error:
+        return jsonify(error=str(error)), 409
     except TypeError as error:
         raise ValueError(str(error)) from error
     return jsonify(id=category_id), 201
@@ -129,6 +133,8 @@ def transaction_fields() -> dict:
         )
     except TypeError as error:
         raise ValueError(str(error)) from error
+    if not entry.description:
+        raise ValueError("Enter a transaction description.")
     fields = entry.to_dict()
     fields["transaction_type"] = fields.pop("type")
     return fields
@@ -230,6 +236,12 @@ def delete_budget(budget_id):
 @app.get("/api/backup")
 def backup():
     response = jsonify(JSONHandler(database()).backup_data())
+    # Check serialized bytes so every download fits the restore endpoint.
+    if response.content_length > app.config["MAX_BACKUP_BYTES"]:
+        return jsonify(error=(
+            "This backup exceeds the web restore limit. "
+            "Use the Python JSON backup instructions in README.md."
+        )), 413
     response.headers["Content-Disposition"] = (
         f'attachment; filename="finance-{date.today().isoformat()}.json"'
     )
@@ -239,6 +251,7 @@ def backup():
 # Require confirmation before replacing saved records.
 @app.post("/api/restore")
 def restore():
+    request.max_content_length = app.config["MAX_BACKUP_BYTES"]
     data = json_body()
     if request.headers.get("X-Confirm-Restore") != "replace":
         raise ValueError("Confirm replacement before restoring a backup.")

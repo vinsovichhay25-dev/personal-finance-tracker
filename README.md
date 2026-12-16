@@ -81,7 +81,10 @@ when demonstrating it. The app saves financial data in `finance_tracker.db`
 in the project root. Keep the database and any JSON backups out of Git.
 Display name, theme and the manual KHR conversion rate are browser preferences.
 The **Backup** tab downloads all months. Restoring a backup replaces all current
-records after confirmation. The web app accepts uploads up to 10 MiB.
+records after confirmation. Web backup downloads and restores share a 32 MiB
+limit so a downloaded file fits the restore form. For larger backups, use
+the Python methods in [Database transactions and JSON backups](#database-transactions-and-json-backups).
+Other requests retain the 10 MiB limit.
 
 Run the tests with `.\.venv\Scripts\python.exe -m unittest`. Tests use temporary
 databases.
@@ -92,15 +95,20 @@ The database manager supports adding, retrieving, listing, updating, and deletin
 transactions. A category must exist, and its kind (`income` or `expense`) must
 match the transaction type.
 
+New category names are unique across income and expenses. The tracker ignores
+capitalization and surrounding spaces when checking names. Older backups with
+both `Food` and `food` keep their separate IDs, transactions and budgets.
+
 Only expense categories can have budgets. Transaction amounts and budget limits
 must be positive whole-cent values. Reports and budget calculations use Python
 `Decimal`. SQLite continues to store `REAL` values and JSON uses numbers.
 
+This transaction example uses a separate sample database.
+
 ```python
 from database.db_manager import DatabaseManager
-from database.json_handler import JSONHandler
 
-database = DatabaseManager()
+database = DatabaseManager("sample.db")
 food_category_id = database.add_category("Food", "expense")
 transaction_id = database.add_transaction(
     amount=25.50,
@@ -110,8 +118,18 @@ transaction_id = database.add_transaction(
     description="Lunch",
 )
 
-backup = JSONHandler(database)
-backup.export_to_json("finance_backup.json")
+```
+
+To export the existing tracker database, run this from the project root.
+Choose a new filename for each export to keep earlier backups.
+
+```python
+from datetime import datetime
+from database.db_manager import DatabaseManager
+from database.json_handler import JSONHandler
+
+backup = JSONHandler(DatabaseManager("finance_tracker.db"))
+backup.export_to_json(datetime.now().strftime("finance-%Y-%m-%d-%H%M%S-%f.json"))
 ```
 
 `restore_from_json(path)` replaces the database's current categories,

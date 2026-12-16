@@ -38,6 +38,16 @@ class JSONHandlerTests(unittest.TestCase):
         self.backup_path = Path(self.temp_dir.name) / "backup.json"
         JSONHandler(self.source).export_to_json(self.backup_path)
 
+    def test_legacy_case_variants_keep_separate_records_on_restore(self):
+        handler = JSONHandler(self.source)
+        backup = handler.backup_data()
+        backup["categories"].append({"id": 3, "name": "food", "kind": "expense"})
+        backup["budgets"][0]["category_id"] = 3
+        handler.restore_data(backup)
+        self.assertEqual(handler.backup_data(), backup)
+        self.source.add_starter_categories()
+        self.assertEqual(len(self.source.list_categories()), 9)
+
     # Protect the database and old backups during export.
     def test_export_cannot_overwrite_database(self):
         path = Path(self.source.db_path)

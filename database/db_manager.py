@@ -97,6 +97,10 @@ def _normalize_transaction(
     )
 
 
+class DuplicateCategoryError(sqlite3.IntegrityError):
+    """A category already uses this name, ignoring capitalization."""
+
+
 # Manage SQLite storage for the tracker.
 class DatabaseManager:
     def __init__(self, db_path: str | Path = "finance_tracker.db") -> None:
@@ -150,10 +154,21 @@ class DatabaseManager:
                     "ALTER TABLE transactions RENAME COLUMN date TO transaction_date"
                 )
 
+    @staticmethod
+    def _category_names_for_insert(connection: sqlite3.Connection) -> set[str]:
+        # Reserve the write before checking names so concurrent requests cannot race.
+        connection.execute("BEGIN IMMEDIATE")
+        return {
+            row["name"].strip().casefold()
+            for row in connection.execute("SELECT name FROM categories")
+        }
+
     # Validate and save a category.
     def add_category(self, name: str, kind: str) -> int:
         category = Category(name, kind)
         with closing(self.connect()) as connection, connection:
+            if category.name.casefold() in self._category_names_for_insert(connection):
+                raise DuplicateCategoryError("A category with this name already exists.")
             cursor = connection.execute(
                 "INSERT INTO categories (name, kind) VALUES (?, ?)",
                 (category.name, category.kind),
@@ -175,10 +190,10 @@ class DatabaseManager:
             ("Shopping", "expense"), ("Salary", "income"), ("Freelance", "income"),
         ]
         with closing(self.connect()) as connection, connection:
+            existing = self._category_names_for_insert(connection)
             connection.executemany(
-                "INSERT INTO categories (name, kind) VALUES (?, ?) "
-                "ON CONFLICT(name) DO NOTHING",
-                categories,
+                "INSERT INTO categories (name, kind) VALUES (?, ?)",
+                [(name, kind) for name, kind in categories if name.casefold() not in existing],
             )
 
     # Check that the category exists and matches the entry type.

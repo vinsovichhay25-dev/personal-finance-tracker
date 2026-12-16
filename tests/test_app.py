@@ -49,6 +49,27 @@ class AppTests(unittest.TestCase):
         duplicate = self.client.post("/api/categories", json={"name": "Food", "kind": "expense"})
         self.assertEqual(duplicate.status_code, 409)
 
+    def test_category_names_ignore_case_and_outer_spaces_across_types(self):
+        self.add_category("Food")
+        self.add_category("Café")
+        original = self.client.get("/api/categories").json
+        for name in ("Food", "food", " FOOD ", "CAFÉ"):
+            with self.subTest(name=name):
+                response = self.client.post(
+                    "/api/categories", json={"name": name, "kind": "income"}
+                )
+                self.assertEqual(response.status_code, 409)
+                self.assertIn("already exists", response.json["error"])
+        self.assertEqual(self.client.get("/api/categories").json, original)
+
+    def test_starter_categories_keep_custom_spelling_and_type(self):
+        category_id = self.add_category("food", "income")
+        for _ in range(2):
+            self.assertEqual(self.client.post("/api/categories/starter", json={}).status_code, 204)
+        categories = self.client.get("/api/categories").json
+        self.assertEqual(len(categories), 8)
+        self.assertIn({"id": category_id, "name": "food", "kind": "income"}, categories)
+
     # Check monthly history and transaction updates.
     def test_first_supported_month_has_no_year_zero_history(self):
         response = self.client.get("/api/summary?period=0001-01")
@@ -81,6 +102,38 @@ class AppTests(unittest.TestCase):
                 result = self.client.post("/api/transactions", json={**entry, **invalid})
                 self.assertEqual(result.status_code, 400)
         self.assertEqual(self.client.get("/api/transactions").json, [])
+
+    def test_create_and_edit_require_nonblank_descriptions(self):
+        entry = self.entry(self.add_category())
+        entry["description"] = "  Lunch  "
+        created = self.client.post("/api/transactions", json=entry)
+        path = f"/api/transactions/{created.json['id']}"
+        original = self.client.get("/api/transactions").json
+        self.assertEqual(original[0]["description"], "Lunch")
+
+        del entry["description"]
+        for fields in ({}, {"description": ""}, {"description": " \t\n "},
+                       {"description": None}, {"description": 123}):
+            with self.subTest(fields=fields):
+                payload = {**entry, **fields}
+                for response in (
+                    self.client.post("/api/transactions", json=payload),
+                    self.client.put(path, json=payload),
+                ):
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn("description", response.json["error"].lower())
+                self.assertEqual(self.client.get("/api/transactions").json, original)
+
+    def test_legacy_blank_description_survives_backup_restore(self):
+        entry = self.entry(self.add_category())
+        self.client.post("/api/transactions", json=entry)
+        backup = self.client.get("/api/backup").json
+        backup["transactions"][0]["description"] = ""
+        restored = self.client.post(
+            "/api/restore", json=backup, headers={"X-Confirm-Restore": "replace"}
+        )
+        self.assertEqual(restored.status_code, 200)
+        self.assertEqual(self.client.get("/api/backup").json, backup)
 
     # Compare summary totals with recorded spending.
     def test_summary_and_budget_match_saved_transactions(self):
@@ -119,6 +172,42 @@ class AppTests(unittest.TestCase):
         restored = self.client.post("/api/restore", json=backup, headers=headers)
         self.assertEqual(restored.json["categories"], 1)
         self.assertEqual(self.client.get("/api/backup").json, backup)
+
+    def test_backup_larger_than_normal_request_limit_round_trips(self):
+        entry = self.entry(self.add_category(), "12.34")
+        entry["description"] = "a" * (10 * 1024 * 1024)
+        self.assertEqual(self.client.post("/api/transactions", json=entry).status_code, 413)
+        entry["description"] = "a" * (5 * 1024 * 1024)
+        for _ in range(2):
+            self.assertEqual(self.client.post("/api/transactions", json=entry).status_code, 201)
+
+        download = self.client.get("/api/backup")
+        self.assertEqual(download.status_code, 200)
+        self.assertGreater(len(download.data), app.config["MAX_CONTENT_LENGTH"])
+        self.add_category("Travel")
+        restored = self.client.post(
+            "/api/restore", data=download.data, content_type="application/json",
+            headers={"X-Confirm-Restore": "replace"},
+        )
+        self.assertEqual(restored.status_code, 200)
+        self.assertEqual(self.client.get("/api/backup").data, download.data)
+
+    def test_web_backup_and_restore_share_the_same_byte_limit(self):
+        self.add_category()
+        original = self.client.get("/api/backup").data
+        self.addCleanup(app.config.update, MAX_BACKUP_BYTES=app.config["MAX_BACKUP_BYTES"])
+        app.config["MAX_BACKUP_BYTES"] = len(original)
+        self.assertEqual(self.client.get("/api/backup").data, original)
+        headers = {"X-Confirm-Restore": "replace", "Content-Type": "application/json"}
+        self.assertEqual(self.client.post("/api/restore", data=original, headers=headers).status_code, 200)
+
+        self.add_category("Travel")
+        rejected = self.client.get("/api/backup")
+        self.assertEqual(rejected.status_code, 413)
+        self.assertNotIn("Content-Disposition", rejected.headers)
+        upload = self.client.post("/api/restore", data=original + b" ", headers=headers)
+        self.assertEqual(upload.status_code, 413)
+        self.assertEqual(len(self.client.get("/api/categories").json), 2)
 
     def test_downloaded_backup_restores_all_months_and_budgets(self):
         food = self.add_category()
