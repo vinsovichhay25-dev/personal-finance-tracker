@@ -1,3 +1,6 @@
+""" Veng Kimsang """
+
+
 from datetime import datetime
 from decimal import Decimal
 
@@ -32,6 +35,16 @@ class Budget:
     def __init__(
         self, category_id: int, period: str, limit_amount: MoneyInput
     ) -> None:
+        self.category_id = category_id
+        self.period = period
+        self.limit_amount = limit_amount
+
+    @property
+    def category_id(self) -> int:
+        return self._category_id
+
+    @category_id.setter
+    def category_id(self, category_id: int) -> None:
         if (
             isinstance(category_id, bool)
             or not isinstance(category_id, int)
@@ -39,9 +52,23 @@ class Budget:
         ):
             raise ValueError("Category ID must be a positive integer.")
 
-        self.category_id = category_id
-        self.period = validate_period(period)
-        self.limit_amount = validate_budget_limit(limit_amount)
+        self._category_id = category_id
+
+    @property
+    def period(self) -> str:
+        return self._period
+
+    @period.setter
+    def period(self, period: str) -> None:
+        self._period = validate_period(period)
+
+    @property
+    def limit_amount(self) -> Decimal:
+        return self._limit_amount
+
+    @limit_amount.setter
+    def limit_amount(self, limit_amount: MoneyInput) -> None:
+        self._limit_amount = validate_budget_limit(limit_amount)
 
     # Show how much is left and whether spending exceeds the limit.
     def check_progress(self, amount_spent: MoneyInput) -> dict[str, Decimal | bool]:

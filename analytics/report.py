@@ -1,32 +1,42 @@
-from collections.abc import Iterable
+""" Veng Kimsang """
+
+
+from collections.abc import Iterable, Iterator, Mapping
 from decimal import Decimal
-from sqlite3 import Row
 
 from analytics.budget import validate_period
-from core.money import validate_money
+from core.money import calculate_totals, validate_money
+from core.transaction import Transaction, parse_transaction_date
 
 
-# Summarize income, expenses, and savings for one month.
+def _monthly_amounts(
+    transactions: Iterable[Transaction | Mapping], period: str
+) -> Iterator[Decimal]:
+    for entry in transactions:
+        if isinstance(entry, Transaction):
+            if entry.transaction_date.isoformat()[:7] == period:
+                yield entry.get_signed_amount()
+            continue
+
+        # Older report callers supply just date, amount and type.
+        day = parse_transaction_date(entry["transaction_date"])
+        if day.isoformat()[:7] != period:
+            continue
+        amount = validate_money(entry["amount"], "Transaction amount")
+        if entry["type"] == "income":
+            yield amount
+        elif entry["type"] == "expense":
+            yield -amount
+        else:
+            raise ValueError("Choose income or expense.")
+
+
 class Report:
     def monthly_summary(
-        self, transactions: Iterable[dict | Row], period: str
+        self, transactions: Iterable[Transaction | Mapping], period: str
     ) -> dict[str, str | Decimal]:
         period = validate_period(period)
-        income = Decimal("0.00")
-        expenses = Decimal("0.00")
-
-        # Skip transactions outside the requested month.
-        for transaction in transactions:
-            if transaction["transaction_date"][:7] != period:
-                continue
-
-            amount = validate_money(transaction["amount"], "Transaction amount")
-
-            if transaction["type"] == "income":
-                income += amount
-            elif transaction["type"] == "expense":
-                expenses += amount
-
+        income, expenses = calculate_totals(_monthly_amounts(transactions, period))
         net_balance = income - expenses
 
         # Avoid division by zero when there is no income.
