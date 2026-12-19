@@ -1,3 +1,6 @@
+""" Vin Sovichhay """
+
+
 import json
 import tempfile
 import unittest
@@ -37,6 +40,15 @@ class JSONHandlerTests(unittest.TestCase):
         self.source.save_budget(expense_category_id, "2026-11", 300)
         self.backup_path = Path(self.temp_dir.name) / "backup.json"
         JSONHandler(self.source).export_to_json(self.backup_path)
+
+    def test_noncanonical_transaction_date_cannot_replace_saved_records(self):
+        handler = JSONHandler(self.source)
+        original = handler.backup_data()
+        backup = handler.backup_data()
+        backup["transactions"][0]["transaction_date"] = "20261101"
+        with self.assertRaisesRegex(ValueError, "YYYY-MM-DD"):
+            handler.restore_data(backup)
+        self.assertEqual(handler.backup_data(), original)
 
     def test_legacy_case_variants_keep_separate_records_on_restore(self):
         handler = JSONHandler(self.source)

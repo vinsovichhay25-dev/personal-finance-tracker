@@ -1,11 +1,16 @@
+""" Vin Sovichhay """
+
+
 import math
 import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from core.transaction import Expense, Income
 from database.db_manager import DatabaseManager
 
 
@@ -58,6 +63,34 @@ class DatabaseBudgetTests(unittest.TestCase):
                     self.database.update_transaction(transaction_id, amount, *fields)
         self.assertEqual(len(self.database.list_transactions()), 1)
         self.assertEqual(self.database.get_transaction(transaction_id)["amount"], 1.23)
+
+    def test_domain_entries_round_trip_and_check_category_kind(self):
+        day = date(2024, 2, 29)
+        expense = Expense(Decimal("1.20"), self.category_id, "  Lunch  ", day)
+        key = self.database.add_entry(expense)
+        self.assertEqual(
+            dict(self.database.get_transaction(key)), {"id": key, **expense.to_dict()}
+        )
+        with self.assertRaises(ValueError):
+            self.database.update_entry(key, Income(10, self.category_id, "Pay", day))
+        salary = self.database.add_category("Salary", "income")
+        income = Income(10, salary, "Pay", day)
+        self.assertTrue(self.database.update_entry(key, income))
+        self.assertEqual(
+            dict(self.database.get_transaction(key)), {"id": key, **income.to_dict()}
+        )
+
+    def test_field_input_preserves_legacy_conversions_and_rejects_times(self):
+        key = self.database.add_transaction(
+            "1.20", date(2024, 2, 29), str(self.category_id), " Expense ", None
+        )
+        row = self.database.get_transaction(key)
+        self.assertEqual(row["transaction_date"], "2024-02-29")
+        self.assertEqual(row["description"], "")
+        with self.assertRaises(TypeError):
+            self.database.add_transaction(
+                1, datetime(2024, 2, 29), self.category_id, "expense"
+            )
 
     # Check the full transaction lifecycle.
     def test_transaction_crud(self):

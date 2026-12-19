@@ -1,3 +1,6 @@
+""" Veng Kimsang """
+
+
 import json
 from contextlib import closing
 from decimal import Decimal
@@ -7,11 +10,8 @@ from tempfile import NamedTemporaryFile
 from analytics.budget import validate_budget_limit, validate_period
 from analytics.category import Category
 from core.money import to_storage_amount
-from database.db_manager import (
-    DatabaseManager,
-    _normalize_positive_id,
-    _normalize_transaction,
-)
+from database.db_manager import DatabaseManager
+from database.validation import normalize_positive_id, transaction_from_record
 
 
 # Move tracker data between SQLite and JSON backups.
@@ -98,7 +98,7 @@ class JSONHandler:
                 """
                 INSERT INTO transactions
                     (id, amount, transaction_date, category_id, type, description)
-                VALUES (?, ?, ?, ?, ?, ?)
+                VALUES (:id, :amount, :transaction_date, :category_id, :type, :description)
                 """,
                 transactions,
             )
@@ -144,7 +144,7 @@ class JSONHandler:
             if not isinstance(record, dict):
                 raise ValueError("Each category backup entry must be an object.")
 
-            category_id = _normalize_positive_id(
+            category_id = normalize_positive_id(
                 record.get("id"), "Category ID"
             )
             category = Category(record.get("name"), record.get("kind"))
@@ -162,26 +162,20 @@ class JSONHandler:
             if not isinstance(record, dict):
                 raise ValueError("Each transaction backup entry must be an object.")
 
-            transaction_id = _normalize_positive_id(
+            transaction_id = normalize_positive_id(
                 record.get("id"), "Transaction ID"
             )
             if transaction_id in transaction_ids:
                 raise ValueError("JSON backup contains duplicate transaction IDs.")
             transaction_ids.add(transaction_id)
 
-            values = _normalize_transaction(
-                record.get("amount"),
-                record.get("transaction_date"),
-                record.get("category_id"),
-                record.get("type"),
-                record.get("description", ""),
-            )
-            if category_kinds.get(values.category_id) != values.transaction_type:
+            entry = transaction_from_record(record)
+            if category_kinds.get(entry.category_id) != entry.get_type():
                 raise ValueError(
                     "Transaction category must exist and match its type."
                 )
 
-            transactions.append((transaction_id, *values))
+            transactions.append({"id": transaction_id, **entry.to_dict()})
 
         # Reject duplicate limits and budgets for non-expense categories.
         budgets = []
@@ -191,12 +185,12 @@ class JSONHandler:
             if not isinstance(record, dict):
                 raise ValueError("Each budget backup entry must be an object.")
 
-            budget_id = _normalize_positive_id(record.get("id"), "Budget ID")
+            budget_id = normalize_positive_id(record.get("id"), "Budget ID")
             if budget_id in budget_ids:
                 raise ValueError("JSON backup contains duplicate budget IDs.")
             budget_ids.add(budget_id)
 
-            category_id = _normalize_positive_id(
+            category_id = normalize_positive_id(
                 record.get("category_id"), "Category ID"
             )
             if category_kinds.get(category_id) != "expense":

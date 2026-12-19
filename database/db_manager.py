@@ -1,100 +1,20 @@
+""" Veng Kimsang """
+
+
 import sqlite3
 from contextlib import closing
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
-from typing import NamedTuple
 
 from analytics.budget import validate_budget_limit, validate_period
 from analytics.category import Category
-from core.money import MoneyInput, to_storage_amount, validate_money
-
-
-# Convert numeric IDs to positive integers.
-def _normalize_positive_id(value: int | str, field_name: str) -> int:
-    if isinstance(value, bool):
-        raise TypeError(f"{field_name} must be a positive integer.")
-
-    if isinstance(value, int):
-        identifier = value
-    elif isinstance(value, str):
-        try:
-            identifier = int(value.strip())
-        except ValueError as error:
-            raise ValueError(f"{field_name} must be a positive integer.") from error
-    else:
-        raise TypeError(f"{field_name} must be a positive integer.")
-
-    if identifier <= 0:
-        raise ValueError(f"{field_name} must be a positive integer.")
-
-    return identifier
-
-
-# Store dates in YYYY-MM-DD format without a time.
-def _normalize_transaction_date(transaction_date: date | str) -> str:
-    if isinstance(transaction_date, datetime):
-        raise TypeError("Transaction date must be a date, not a datetime.")
-
-    if isinstance(transaction_date, date):
-        return transaction_date.isoformat()
-
-    if not isinstance(transaction_date, str):
-        raise TypeError("Transaction date must be an ISO date string or date.")
-
-    try:
-        parsed_date = date.fromisoformat(transaction_date)
-    except ValueError as error:
-        raise ValueError("Transaction date must use YYYY-MM-DD format.") from error
-
-    if parsed_date.isoformat() != transaction_date:
-        raise ValueError("Transaction date must use YYYY-MM-DD format.")
-
-    return transaction_date
-
-
-# Normalize transaction types to income or expense.
-def _normalize_transaction_type(transaction_type: str) -> str:
-    if not isinstance(transaction_type, str):
-        raise TypeError("Transaction type must be 'income' or 'expense'.")
-
-    normalized_type = transaction_type.strip().lower()
-    if normalized_type not in {"income", "expense"}:
-        raise ValueError("Transaction type must be 'income' or 'expense'.")
-
-    return normalized_type
-
-
-# Keep validated fields in the order used by SQL.
-class _TransactionValues(NamedTuple):
-    amount: float
-    transaction_date: str
-    category_id: int
-    transaction_type: str
-    description: str
-
-
-# Apply the same checks to new and edited transactions.
-def _normalize_transaction(
-    amount: MoneyInput,
-    transaction_date: date | str,
-    category_id: int | str,
-    transaction_type: str,
-    description: str | None,
-) -> _TransactionValues:
-    if isinstance(amount, bool):
-        raise TypeError("Transaction amount must be a number.")
-    if description is None:
-        description = ""
-    if not isinstance(description, str):
-        raise TypeError("Transaction description must be a string.")
-
-    return _TransactionValues(
-        to_storage_amount(validate_money(amount, "Transaction amount")),
-        _normalize_transaction_date(transaction_date),
-        _normalize_positive_id(category_id, "Category ID"),
-        _normalize_transaction_type(transaction_type),
-        description.strip(),
-    )
+from core.money import MoneyInput, to_storage_amount
+from core.transaction import Transaction
+from database.validation import (
+    normalize_positive_id,
+    normalize_transaction,
+    normalize_transaction_type,
+)
 
 
 class DuplicateCategoryError(sqlite3.IntegrityError):
@@ -222,26 +142,29 @@ class DatabaseManager:
         transaction_type: str,
         description: str | None = "",
     ) -> int:
-        values = _normalize_transaction(
+        entry = normalize_transaction(
             amount, transaction_date, category_id, transaction_type, description
         )
+        return self.add_entry(entry)
+
+    def add_entry(self, entry: Transaction) -> int:
         with closing(self.connect()) as connection, connection:
             self._validate_category_type(
-                connection, values.category_id, values.transaction_type
+                connection, entry.category_id, entry.get_type()
             )
             cursor = connection.execute(
                 """
                 INSERT INTO transactions
                     (amount, transaction_date, category_id, type, description)
-                VALUES (?, ?, ?, ?, ?)
+                VALUES (:amount, :transaction_date, :category_id, :type, :description)
                 """,
-                values,
+                entry.to_dict(),
             )
             return cursor.lastrowid
 
     # Look up one transaction by ID.
     def get_transaction(self, transaction_id: int | str) -> sqlite3.Row | None:
-        transaction_id = _normalize_positive_id(transaction_id, "Transaction ID")
+        transaction_id = normalize_positive_id(transaction_id, "Transaction ID")
 
         with closing(self.connect()) as connection, connection:
             return connection.execute(
@@ -264,11 +187,11 @@ class DatabaseManager:
             conditions.append("substr(transaction_date, 1, 7) = ?")
             parameters.append(period)
         if category_id is not None:
-            category_id = _normalize_positive_id(category_id, "Category ID")
+            category_id = normalize_positive_id(category_id, "Category ID")
             conditions.append("category_id = ?")
             parameters.append(category_id)
         if transaction_type is not None:
-            transaction_type = _normalize_transaction_type(transaction_type)
+            transaction_type = normalize_transaction_type(transaction_type)
             conditions.append("type = ?")
             parameters.append(transaction_type)
 
@@ -290,10 +213,13 @@ class DatabaseManager:
         transaction_type: str,
         description: str | None = "",
     ) -> bool:
-        transaction_id = _normalize_positive_id(transaction_id, "Transaction ID")
-        values = _normalize_transaction(
+        entry = normalize_transaction(
             amount, transaction_date, category_id, transaction_type, description
         )
+        return self.update_entry(transaction_id, entry)
+
+    def update_entry(self, transaction_id: int | str, entry: Transaction) -> bool:
+        transaction_id = normalize_positive_id(transaction_id, "Transaction ID")
         with closing(self.connect()) as connection, connection:
             existing = connection.execute(
                 "SELECT id FROM transactions WHERE id = ?",
@@ -303,25 +229,25 @@ class DatabaseManager:
                 return False
 
             self._validate_category_type(
-                connection, values.category_id, values.transaction_type
+                connection, entry.category_id, entry.get_type()
             )
             connection.execute(
                 """
                 UPDATE transactions
-                SET amount = ?,
-                    transaction_date = ?,
-                    category_id = ?,
-                    type = ?,
-                    description = ?
-                WHERE id = ?
+                SET amount = :amount,
+                    transaction_date = :transaction_date,
+                    category_id = :category_id,
+                    type = :type,
+                    description = :description
+                WHERE id = :id
                 """,
-                (*values, transaction_id),
+                {"id": transaction_id, **entry.to_dict()},
             )
             return True
 
     # Return whether a transaction was deleted.
     def delete_transaction(self, transaction_id: int | str) -> bool:
-        transaction_id = _normalize_positive_id(transaction_id, "Transaction ID")
+        transaction_id = normalize_positive_id(transaction_id, "Transaction ID")
 
         with closing(self.connect()) as connection, connection:
             cursor = connection.execute(
@@ -334,7 +260,7 @@ class DatabaseManager:
     def save_budget(
         self, category_id: int | str, period: str, limit_amount: MoneyInput
     ) -> None:
-        category_id = _normalize_positive_id(category_id, "Category ID")
+        category_id = normalize_positive_id(category_id, "Category ID")
         limit_amount = to_storage_amount(validate_budget_limit(limit_amount))
         period = validate_period(period)
 
@@ -352,7 +278,7 @@ class DatabaseManager:
 
     # Remove a budget using its ID.
     def delete_budget(self, budget_id: int) -> bool:
-        budget_id = _normalize_positive_id(budget_id, "Budget ID")
+        budget_id = normalize_positive_id(budget_id, "Budget ID")
         with closing(self.connect()) as connection, connection:
             cursor = connection.execute("DELETE FROM budgets WHERE id = ?", (budget_id,))
             return cursor.rowcount == 1
