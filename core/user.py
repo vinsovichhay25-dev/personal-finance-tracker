@@ -1,6 +1,10 @@
+""" Vin Sovichhay """
+
+
 from decimal import Decimal
 
 from core.exceptions import InvalidTransactionError, TransactionNotFoundError
+from core.money import calculate_totals
 from core.transaction import Transaction
 
 
@@ -32,24 +36,20 @@ class User:
     def get_transactions(self) -> list[Transaction]:
         return self._transactions.copy()
 
-    # Sum only transactions of the requested type.
-    def _total_for_type(self, transaction_type: str) -> Decimal:
-        amounts = (
-            transaction.amount
-            for transaction in self._transactions
-            if transaction.get_type() == transaction_type
-        )
-        return sum(amounts, Decimal("0.00"))
+    def _totals(self) -> tuple[Decimal, Decimal]:
+        return calculate_totals(t.get_signed_amount() for t in self._transactions)
 
-    # Calculate income, expenses, and the resulting balance.
     def get_total_income(self) -> Decimal:
-        return self._total_for_type("income")
+        income, _ = self._totals()
+        return income
 
     def get_total_expenses(self) -> Decimal:
-        return self._total_for_type("expense")
+        _, expenses = self._totals()
+        return expenses
 
     def get_balance(self) -> Decimal:
-        return self.get_total_income() - self.get_total_expenses()
+        income, expenses = self._totals()
+        return income - expenses
 
     # Provide a default name and check custom names.
     @classmethod

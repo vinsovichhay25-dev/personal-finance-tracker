@@ -1,3 +1,6 @@
+""" Vin Sovichhay """
+
+
 import json
 import math
 import unittest
@@ -115,6 +118,15 @@ class UserTests(unittest.TestCase):
 
 # Check the shared rules for income and expense entries.
 class TransactionTests(unittest.TestCase):
+    def test_signed_amount_changes_balance_but_preserves_storage_amount(self):
+        day = date(2026, 12, 1)
+        entries = [Income(2.50, 1, "Pay", day), Expense(3, 2, "Lunch", day)]
+        self.assertEqual(
+            [entry.get_signed_amount() for entry in entries],
+            [Decimal("2.50"), Decimal("-3.00")],
+        )
+        self.assertEqual(entries[1].to_dict()["amount"], 3.0)
+
     def test_transaction_cannot_be_instantiated(self):
         with self.assertRaises(TypeError):
             Transaction(100, 1, "Salary", date.today())
