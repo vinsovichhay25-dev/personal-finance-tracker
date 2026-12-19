@@ -89,6 +89,39 @@ Other requests retain the 10 MiB limit.
 Run the tests with `.\.venv\Scripts\python.exe -m unittest`. Tests use temporary
 databases.
 
+## Transaction models
+
+Flask builds an `Income` or `Expense` object for each new or edited transaction.
+Both inherit from `Transaction`. The model checks the amount using
+`core/money.py` and serializes the validated fields for SQLite. The database
+checks that the category exists and matches the transaction type.
+
+Python callers can pass a model to `add_entry` or `update_entry`. The existing
+`add_transaction` and `update_transaction` methods still accept individual fields.
+These methods and JSON restore use the same model builder as Flask. Dates must
+be calendar dates or strings in `YYYY-MM-DD` format. The web form requires a
+description, while older backups can retain empty descriptions.
+
+`User` provides the default display name and supports in-memory calculations
+for Python callers. The dashboard reads saved records from SQLite and keeps
+custom display names in browser storage. Each installation has one ledger.
+
+### OOP demonstration
+
+[UML diagram (PDF)](docs/Personal_Finance_Tracker_UML.drawio.pdf) |
+[Editable diagram](docs/Personal_Finance_Tracker_UML.drawio)
+
+The dashboard converts saved records into transaction objects for each month.
+An income of $100 contributes +$100 to the balance. An expense of $25
+contributes -$25. Both amounts remain positive in storage. `User` and
+`Report` share `calculate_totals` in `core/money.py` so both produce $75
+for the same entries. Reports also accept earlier three-field records
+(date, amount and type) and reject unknown types in the requested month.
+
+`Category` and `Budget` validate edits through property setters. A rejected
+assignment leaves the previous value in place. Editing an in-memory object
+does not automatically update a saved record.
+
 ## Database transactions and JSON backups
 
 The database manager supports adding, retrieving, listing, updating, and deleting
