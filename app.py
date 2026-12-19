@@ -1,3 +1,6 @@
+""" Vin Sovichhay """
+
+
 import json
 import sqlite3
 from datetime import date
@@ -8,10 +11,12 @@ from flask import Flask, g, jsonify, render_template, request
 
 from analytics.budget import Budget, validate_period
 from analytics.report import Report
-from core.money import validate_money
-from core.transaction import Expense, Income
+from core.exceptions import InvalidTransactionError, TransactionNotFoundError
+from core.transaction import Transaction, build_transaction
+from core.user import User
 from database.db_manager import DatabaseManager, DuplicateCategoryError
 from database.json_handler import JSONHandler
+from database.validation import transaction_from_record
 
 # Configure Flask, the database path, and the upload limit.
 app = Flask(__name__)
@@ -43,6 +48,12 @@ def json_body() -> dict:
 
 
 # Return clear errors for invalid input, conflicts, and large uploads.
+@app.errorhandler(TransactionNotFoundError)
+def missing_transaction(error):
+    return jsonify(error=str(error)), 404
+
+
+@app.errorhandler(InvalidTransactionError)
 @app.errorhandler(ValueError)
 @app.errorhandler(OverflowError)
 def invalid_data(error):
@@ -71,7 +82,7 @@ def no_cache(response):
 # Serve the main tracker page.
 @app.get("/")
 def home():
-    return render_template("index.html")
+    return render_template("index.html", default_username=User.get_default_username())
 
 
 # List saved categories.
@@ -108,50 +119,35 @@ def transactions():
     return jsonify([dict(row) for row in rows])
 
 
-# Check the transaction type and date before saving.
-def transaction_fields() -> dict:
+def transaction_from_request() -> Transaction:
     data = json_body()
-    kind = data.get("type")
-    if kind not in ("income", "expense"):
-        raise ValueError("Choose income or expense.")
-    day = data.get("transaction_date")
     try:
-        parsed = date.fromisoformat(day)
-        if parsed.isoformat() != day:
-            raise ValueError
-    except (TypeError, ValueError) as error:
-        raise ValueError("Use a valid date in YYYY-MM-DD format.") from error
-
-    # Validate the entry with the matching income or expense model.
-    model = Income if kind == "income" else Expense
-    try:
-        entry = model(
-            validate_money(data.get("amount"), "Amount"),
+        entry = build_transaction(
+            data.get("type"),
+            data.get("amount"),
             data.get("category_id"),
             data.get("description", ""),
-            parsed,
+            data.get("transaction_date"),
         )
-    except TypeError as error:
-        raise ValueError(str(error)) from error
+    except (TypeError, ValueError) as error:
+        raise InvalidTransactionError(str(error)) from error
     if not entry.description:
-        raise ValueError("Enter a transaction description.")
-    fields = entry.to_dict()
-    fields["transaction_type"] = fields.pop("type")
-    return fields
+        raise InvalidTransactionError("Enter a transaction description.")
+    return entry
 
 
 # Save a new transaction and return its ID.
 @app.post("/api/transactions")
 def create_transaction():
-    transaction_id = database().add_transaction(**transaction_fields())
+    transaction_id = database().add_entry(transaction_from_request())
     return jsonify(id=transaction_id), 201
 
 
 # Update an existing transaction by ID.
 @app.put("/api/transactions/<int:transaction_id>")
 def update_transaction(transaction_id):
-    if not database().update_transaction(transaction_id, **transaction_fields()):
-        return jsonify(error="Transaction not found."), 404
+    if not database().update_entry(transaction_id, transaction_from_request()):
+        raise TransactionNotFoundError("Transaction not found.")
     return "", 204
 
 
@@ -159,7 +155,7 @@ def update_transaction(transaction_id):
 @app.delete("/api/transactions/<int:transaction_id>")
 def delete_transaction(transaction_id):
     if not database().delete_transaction(transaction_id):
-        return jsonify(error="Transaction not found."), 404
+        raise TransactionNotFoundError("Transaction not found.")
     return "", 204
 
 
@@ -178,15 +174,15 @@ def summary():
             continue
         key = f"{y:04d}-{m + 1:02d}"
         rows = db.list_transactions(period=key)
-        history.append(report.monthly_summary(rows, key))
+        entries = [transaction_from_record(dict(row)) for row in rows]
+        history.append(report.monthly_summary(entries, key))
 
     # The last month of the series is the selected month.
     spending = {}
-    for row in rows:
-        if row["type"] == "expense":
-            category_id = row["category_id"]
-            amount = validate_money(row["amount"], "Amount")
-            spending[category_id] = spending.get(category_id, Decimal(0)) + amount
+    for entry in entries:
+        if entry.get_signed_amount() < 0:
+            category_id = entry.category_id
+            spending[category_id] = spending.get(category_id, Decimal(0)) + entry.amount
 
     # Compare category spending with each monthly limit.
     budgets = []

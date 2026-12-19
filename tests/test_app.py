@@ -1,8 +1,10 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from app import app
+from core.user import User
 from database.db_manager import DatabaseManager
 
 
@@ -39,6 +41,38 @@ class AppTests(unittest.TestCase):
         self.assertEqual(summary["history"][0]["period"], "2025-08")
         self.assertEqual(summary["history"][-1]["net_balance"], "0.00")
         self.assertEqual(self.client.get("/api/summary?period=2026-13").status_code, 400)
+
+    def test_home_uses_default_username_from_user_model(self):
+        with patch.object(User, "default_username", "Alex"):
+            page = self.client.get("/")
+        self.assertIn('data-default-name="Alex"', page.text)
+
+    def test_missing_transaction_errors_are_json(self):
+        entry = self.entry(self.add_category())
+        path = "/api/transactions/999"
+        for response in (self.client.put(path, json=entry), self.client.delete(path)):
+            self.assertEqual(response.status_code, 404)
+            self.assertEqual(response.json, {"error": "Transaction not found."})
+
+    def test_invalid_edits_keep_original_transaction(self):
+        entry = self.entry(self.add_category())
+        key = self.client.post("/api/transactions", json=entry).json["id"]
+        original = self.client.get("/api/transactions").json
+        for invalid in (
+            {"transaction_date": "20261213"},
+            {"transaction_date": "2026-W50-7"},
+            {"transaction_date": None},
+            {"amount": "100000000000000.01"},
+            {"amount": "NaN"},
+            {"category_id": str(entry["category_id"])},
+        ):
+            with self.subTest(invalid=invalid):
+                response = self.client.put(
+                    f"/api/transactions/{key}", json={**entry, **invalid}
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("error", response.json)
+        self.assertEqual(self.client.get("/api/transactions").json, original)
 
     def test_starter_categories_are_optional_and_repeatable(self):
         self.assertEqual(self.client.get("/api/categories").json, [])

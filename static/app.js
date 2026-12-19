@@ -1,5 +1,12 @@
+// """ Yean Selaronan """
+
+
 // Find the transaction form and its controls.
 const byId = id => document.getElementById(id);
+// A static preview leaves Flask template expressions unrendered.
+const profileName = byId("profileName");
+const renderedName = profileName.dataset.defaultName;
+const defaultUsername = renderedName.startsWith("{{") ? profileName.textContent : renderedName;
 const dialog = byId("txDlg");
 const form = byId("txForm");
 const typeButtons = document.querySelectorAll("[data-kind]");
@@ -235,12 +242,12 @@ function changeMonth(offset) {
 function renderPage() {
   const requested = location.hash.slice(1);
   page = Object.hasOwn(pages, requested) ? requested : "dashboard";
-  const name = localStorage.getItem("displayName") || "Guest";
+  const name = localStorage.getItem("displayName") || defaultUsername;
   byId("heading").textContent = pages[page][0];
   document.title = pages[page][0] + " · Personal Finance Tracker";
-  byId("profileName").textContent = name;
+  profileName.textContent = name;
   byId("avatar").textContent = name[0].toUpperCase();
-  byId("subtitle").textContent = page === "dashboard" && name !== "Guest"
+  byId("subtitle").textContent = page === "dashboard" && name !== defaultUsername
     ? "Welcome back, " + name + "." : pages[page][1];
   for (const link of document.querySelectorAll("#nav a")) {
     const active = link.hash === "#" + page;
@@ -867,7 +874,7 @@ byId("themeBtn").onclick = () => {
 function renderSettings() {
   clearFieldError(byId("displayName"));
   clearFieldError(byId("exchangeRate"));
-  byId("displayName").value = localStorage.getItem("displayName") || "Guest";
+  byId("displayName").value = localStorage.getItem("displayName") || defaultUsername;
   byId("exchangeRate").value = localStorage.getItem("exchangeRate") || 4000;
   const list = byId("categoryList");
   list.replaceChildren();
