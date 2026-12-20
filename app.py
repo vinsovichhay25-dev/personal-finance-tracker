@@ -6,6 +6,7 @@ import sqlite3
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from textwrap import indent
 
 from flask import Flask, g, jsonify, render_template, request
 
@@ -228,10 +229,31 @@ def delete_budget(budget_id):
     return "", 204
 
 
+def format_backup(data: dict) -> str:
+    """Keep short records on one line and expand transaction details."""
+    sections = []
+    for key, value in sorted(data.items()):
+        if key in ("budgets", "categories") and value:
+            rows = []
+            for record in value:
+                row = json.dumps(
+                    record, ensure_ascii=False, sort_keys=True, allow_nan=False
+                )
+                rows.append("{ " + row[1:-1] + " }")
+            content = "[\n  " + ",\n  ".join(rows) + "\n]"
+        else:
+            content = json.dumps(
+                value, ensure_ascii=False, sort_keys=True, allow_nan=False, indent=2
+            )
+        sections.append(f"{json.dumps(key)}: {content}")
+    return "{\n" + indent(",\n".join(sections), "  ") + "\n}\n"
+
+
 # Send the backup as a downloadable JSON file.
 @app.get("/api/backup")
 def backup():
-    response = jsonify(JSONHandler(database()).backup_data())
+    data = JSONHandler(database()).backup_data()
+    response = app.response_class(format_backup(data), mimetype="application/json")
     # Check serialized bytes so every download fits the restore endpoint.
     if response.content_length > app.config["MAX_BACKUP_BYTES"]:
         return jsonify(error=(

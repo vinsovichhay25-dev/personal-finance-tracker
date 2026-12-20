@@ -8,6 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
+from app import app
 from database.db_manager import DatabaseManager
 from database.json_handler import JSONHandler
 
@@ -40,6 +41,29 @@ class JSONHandlerTests(unittest.TestCase):
         self.source.save_budget(expense_category_id, "2026-11", 300)
         self.backup_path = Path(self.temp_dir.name) / "backup.json"
         JSONHandler(self.source).export_to_json(self.backup_path)
+
+    def test_download_layout_and_restore_compatibility(self):
+        self.source.add_category('Café "A"', "expense")
+        expected = JSONHandler(self.source).backup_data()
+        with patch.dict(app.config, DATABASE=self.source.db_path, TESTING=True):
+            client = app.test_client()
+            response = client.get("/api/backup")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.get_json(), expected)
+            body = response.get_data(as_text=True)
+            self.assertIn('  "budgets": [\n    { "category_id": ', body)
+            self.assertIn('    { "id": 1, "kind": "expense", "name": "Food" }', body)
+            self.assertIn('  "transactions": [\n    {\n      "amount": ', body)
+            for payload in (response.data, json.dumps(expected, separators=(",", ":"))):
+                result = client.post(
+                    "/api/restore", data=payload, content_type="application/json",
+                    headers={"X-Confirm-Restore": "replace"},
+                )
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual(JSONHandler(self.source).backup_data(), expected)
+
+            app.config["MAX_BACKUP_BYTES"] = len(response.data) - 1
+            self.assertEqual(client.get("/api/backup").status_code, 413)
 
     def test_noncanonical_transaction_date_cannot_replace_saved_records(self):
         handler = JSONHandler(self.source)
