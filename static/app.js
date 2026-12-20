@@ -1,3 +1,5 @@
+// YEAN SELARONAN
+
 (() => {
   const $ = (s, e = document) => e.querySelector(s),
     K = "ift-v1";
