@@ -1,298 +1,167 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
+  <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Personal Finance Tracker</title>
-    <!-- load Inter Font from Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <!-- Link Your Stylesheet -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="../static/style.css" />
-</head>
-<body>
+  </head>
+  <body>
     <div class="app">
-        <!-- 3 Soft Glowing Background Orbs -->
-        <div class="orb orb-1"></div>
-        <div class="orb orb-2"></div>
-        <div class="orb orb-3"></div>
-
-        <!-- Centered Page Wrapper -->
-        <div class="wrap">
-
-            <!-- Top Glass Navigation Bar -->
-            <header class="glass bar">
-
-                <!-- Left: Brand Logo & Title -->
-                <div class="brand">
-                    <div class="logo">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                            <path d="M6 19v-6M12 19V5M18 19v-9" />
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="brand-title">Personal Finance Tracker</div>
-                        <div class="sub">ITC Finance</div>
-                    </div>
-                </div>
-
-                <!-- Center: Pill Navigation Links -->
-                <nav class="pill" id="nav">
-                    <a href="#dashboard" class="on">Dashboard</a>
-                    <a href="#transactions">Transactions</a>
-                    <a href="#budgets">Budgets</a>
-                    <a href="#reports">Reports</a>
-                    <a href="#backup">Backup</a>
-                    <a href="#preference">Settings</a>
-                </nav>
-
-                <!-- Right: Action Buttons & Avatar -->
-                <div class="acts">
-                    <!-- Notification Bell with Red Badge -->
-                    <a class="ib" href="#notifications" id="bell" aria-label="Notifications">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0" />
-                        </svg>
-                        <span class="cnt" id="cnt">8</span>
-                    </a>
-
-                    <!-- Dark Mode Moon Toggle -->
-                    <button type="button" class="ib" id="themeBtn" aria-label="Toggle dark mode">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z" />
-                        </svg> 
-                    </button>
-
-                    <!-- Add Transaction & Avatar -->
-                    <button class="cta" id="addBtn">+ Add Transaction</button>
-                    <a class="av" href="#account">R</a>
-                </div>
-            </header>
-
-            <!-- Main View (We will build the Dashboard cards)-->
-            <main id="view">
-                
-                <!-- Page Header + Month Switcher -->
-                <div class="ph">
-                    <div>
-                        <h1>Welcome back, User</h1>
-                        <div class="sub">Here is how your money looks this month.</div>
-                    </div>
-                    <div class="seg">
-                        <button type="button" id="prevMonth"><</button>
-                        <span class="ml" id="monthlablel">November 2026</span>
-                        <button type="button" id="nextMonth">></button>
-                    </div>
-                </div>
-
-                <!-- 4 KPI Stat Cards -->
-                <section class="stats">
-
-                    <!-- Card 1: Total Income -->
-                    <div class="glass pad">
-                        <div class="lbl">
-                            <span class="chip pos">↗</span>
-                            Total Income
-                            <span class="badge pos">+12.5%</span>
-                        </div>
-                        <div class="big" id="totalIncome">$4,500.00</div>
-                        <div class="sub" id="totalIncomeKhr">៛18,000,000</div>
-                    </div>
-
-                    <!-- Card 2: Total Expenses -->
-                    <div class="glass pad">
-                        <div class="lbl">
-                            <span class="chip neg">↘</span>
-                            Total Expenses
-                            <span class="badge neg">-4.2%</span>
-                        </div>
-                        <div class="big" id="totalExpenses">$1,850.00</div>
-                        <div class="sub" id="totalExpensesKhr">៛7,400,000</div>
-                    </div>
-
-                    <!-- Card 3: Net Balance (Rose-Red Hero Card) -->
-                    <div class="glass pad hero">
-                        <div class="lbl">
-                            <span class="chip">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-3v3M17 14h2" />
-                                </svg>
-                            </span>
-                            Net Balance
-                        </div>
-                        <div class="big" id="netBalance">$2,650.00</div>
-                        <div clss="sub" id="netBalance">៛10,600,000</div>
-                    </div>
-                     
-                    <!-- Card 4: Savings Rate + Circular Ring -->
-                    <div class="glass pad">
-                        <div class="lbl">Saving Rate</div>
-                        <div class="ring-row">
-                            <div class="big" id="savingsRate">58.9%</div>
-                            <svg width="64" height="64" viewBox="0 0 64 64">
-                                <circle cx="32" cy="32" r="26" fill="none" stroke="var(--trk)" stroke-width="8" />
-                                <circle cx="32" cy="32" r="26" fill="none" stroke="var(--bar)" stroke-width="8" stroke-linecap="round" stroke-dasharray="96.2 163.4" transform="rotate(-90 32 32)" />
-                            </svg>
-                        </div>
-                        <div class="sub">of income saved</div>
-                    </div>
-                </section>
-
-                <!-- MIDDLE ROW: CASH FLOW & CATEGORY SPENDING -->
-                <seciton class="two">
-
-                    <!-- Left Card: Cash Flow -->
-                    <div class="glass pad">
-                        <div class="hd">
-                            <h2 class="h">Cash Flow</h2>
-                            <div class="legend-row">
-                                <span><b class="dot" style="background: var(--bar);"></b> Income</span>
-                                <span><b class="dot" style="background: #6366f1;"></b> Expenses</span>
-                            </div>
-                        </div>
-                        <!-- JavaScript will draw the bar chart -->
-                        <div id="cashFlowChart" class="chart-box"></div>
-                    </div>
-
-                    <!-- Right Card: Category Spending -->
-                    <div class="glass pad">
-                        <div class="hd">
-                            <h2 class="h">Category Spending</h2>
-                        </div>
-                        <!-- JavaScript will draw the donut chart here -->
-                        <div id="categoryChart" class="donut-wrap"></div>
-                    </div>
-                </seciton>
-
-                <!-- BOTTOM ROW: RECENT TRANSACTIONS -->
-                <section class="glass pad">
-                    <div class="hd">
-                        <h2 class="h">Recent Transactions</h2>
-                        <a class="lnk" href="#transactions">View All</a>
-                    </div>
-
-                    <div class="tw">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Category</th>
-                                    <th>Description</th>
-                                    <th class="r">Amount</th>
-                                    <th class="r">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="txTableBody">
-                                <tr>
-                                    <td>Nov 16, 2026</td>
-                                    <td><span class="tag"><b style="background: #f59e0b"></b>Food</span></td>
-                                    <td>Grocery shopping at Aeon</td>
-                                    <td class="r neg" style="font-weight: 600;">-$45.50</td>
-                                    <td class="r acitons-cell">
-                                        <button type="button" class="ab" aria-label="Edit">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
-                                        </button>
-                                        <button type="button" class="ab" aria-label="Delete">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
-                                        </button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Nov 15, 2026</td>
-                                    <td><span class="tag"><b style="background: #10b981"></b>Income</span></td>
-                                    <td>Freelance Web Dev</td>
-                                    <td class="r pos" style="font-weight: 600;">+$800.00</td>
-                                    <td class="r actions-cell">
-                                        <button type="button" class="ab" aria-label="Edit">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
-                                        </button>
-                                        <button type="button" class="ab" aria-label="Delete">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
-                                        </button>   
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Nov 14, 2026</td>
-                                    <td><span class="tag"><b style="background: #8b5cf6";></b>Transport</span></td>
-                                    <td>TukTuk / PassApp ride</td>
-                                    <td class="r neg" style="font-weight: 600;">-$3.50</td>
-                                    <td class="r actions-cell">
-                                        <button type="button" class="ab" aria-label="Edit">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
-                                        </button>
-                                        <button type="button" class="ab" aria-label="Delete">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
-                                        </button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Nov 12, 2026</td>
-                                    <td><span class="tag"><b style="background: #14b8a6;"></b>Utilities</span></td>
-                                    <td>Monthly Internet Bill</td>
-                                    <td class="r neg" style="font-weight: 600;">-$35.00</td>
-                                    <td class="r actions-cell">
-                                        <button type="button" class="ab" aria-label="Edit">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
-                                        </button>
-                                        <button type="button" class="ab" aria-label="Delete">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
-                                        </button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-            </main>
-        </div>
-    </div>
-    <!-- ADD TRANSACTION DIALOG -->
-    <dialog id="txDlg">
-        <form id="txForm" class="form">
-            <h2 class="h">New Transaction</h2>
-
-            <label class="fld" for="fType">
-                Type
-                <select id="fType">
-                    <option value="exp">Expense</option>
-                    <opiton vale="inc">Income</opiton>
-                </select>
-            </label>
-
-            <label class="fld" for="fAmt">
-                Amount (USD)
-                <input id="fAmt" type="number" step="0.01" min="0.01" placeholder="0.00" required />
-            </label>
-
-            <label class="fld" for="fCat">
-                Category
-                <select id="fCat">
-                    <option value="Food">Food</option>
-                    <option value="Housing">Housing</option>
-                    <option value="Utilities">Utilities</option>
-                    <option value="Transport">Transport</option>
-                    <option value="Income">Income</option>
-                </select>
-            </label>
-
-            <label class="fld" for="fDate">
-                Date
-                <input id="fDate" type="date" required />
-            </label>
-
-            <label class="fld" for="fDesc">
-                Description
-                <input id="fDesc" type="text" placeholder="What was it for?" required />
-            </label>
-
-            <div class="row2">
-                <button type="button" class="btn2" id="cancelBtn">Cancel</button>
-                <button type="submit" class="cta">Save</button>
+      <div
+        class="orb"
+        style="width: 460px; height: 460px; background: #fda4af; top: -110px; left: 40px"
+      ></div>
+      <div
+        class="orb"
+        style="width: 420px; height: 420px; background: #a5b4fc; top: 320px; right: -90px"
+      ></div>
+      <div
+        class="orb"
+        style="
+          width: 400px;
+          height: 400px;
+          background: #fde68a;
+          bottom: -110px;
+          left: 340px;
+          opacity: 0.4;
+        "
+      ></div>
+      <div class="wrap">
+        <header class="glass bar">
+          <div class="brand">
+            <div class="logo">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 19v-6M12 19V5M18 19v-9" />
+              </svg>
             </div>
-        </form>
+            <div>
+              <div style="font-weight: 700; font-size: 15px; line-height: 1.2">
+                Personal Finance Tracker
+              </div>
+              <div class="sub" style="font-size: 12px">ITC Finance</div>
+            </div>
+          </div>
+          <nav class="pill" id="nav" aria-label="Main">
+            <a href="#dashboard">Dashboard</a><a href="#transactions">Transactions</a
+            ><a href="#budgets">Budgets</a><a href="#reports">Reports</a><a href="#backup">Backup</a
+            ><a href="#preferences">Settings</a>
+          </nav>
+          <div class="acts">
+            <a class="ib" href="#notifications" id="bell" aria-label="Notifications"
+              ><svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0" /></svg
+              ><span class="cnt" id="cnt"></span></a
+            ><button class="ib" data-a="theme" aria-label="Toggle light or dark mode">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z" />
+              </svg></button
+            ><button class="cta" data-a="add">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" /></svg
+              >Add Transaction</button
+            ><a class="av" id="av" href="#account" aria-label="Account">U</a>
+          </div>
+        </header>
+        <main id="view"></main>
+      </div>
+    </div>
+
+    <dialog id="txDlg" aria-labelledby="txT">
+      <form id="txForm" class="form" novalidate>
+        <h2 id="txT" class="h">New Transaction</h2>
+        <div class="seg" role="group" aria-label="Type" style="align-self: flex-start">
+          <button type="button" data-a="dtype" data-v="exp" class="on" aria-pressed="true">
+            Expense</button
+          ><button type="button" data-a="dtype" data-v="inc" aria-pressed="false">Income</button>
+        </div>
+        <label class="fld" for="fAmt"
+          >Amount (USD)<input
+            id="fAmt"
+            type="number"
+            step="0.01"
+            min="0"
+            inputmode="decimal"
+            placeholder="0.00"
+        /></label>
+        <label class="fld" for="fCat">Category<select id="fCat"></select></label>
+        <label class="fld" for="fDate">Date<input id="fDate" type="date" /></label>
+        <label class="fld" for="fDesc"
+          >Description<input id="fDesc" type="text" maxlength="60" placeholder="What was it for?"
+        /></label>
+        <p class="err" id="txErr" role="alert"></p>
+        <div class="row2">
+          <button type="button" class="btn2" data-a="close">Cancel</button
+          ><button class="cta" type="submit">Save</button>
+        </div>
+      </form>
     </dialog>
 
-    <!-- Connect JavaScript File -->
+    <dialog id="budDlg" aria-labelledby="bdT">
+      <form id="budForm" class="form" novalidate>
+        <h2 id="bdT" class="h">Set Budget</h2>
+        <label class="fld" for="bCat">Category<select id="bCat"></select></label>
+        <label class="fld" for="bLim"
+          >Monthly limit (USD)<input
+            id="bLim"
+            type="number"
+            step="1"
+            min="0"
+            inputmode="decimal"
+            placeholder="0"
+        /></label>
+        <p class="err" id="bdErr" role="alert"></p>
+        <div class="row2">
+          <button type="button" class="btn2" data-a="close">Cancel</button
+          ><button type="button" class="btn2" data-a="bremove">Remove</button
+          ><button class="cta" type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+
     <script src="../static/app.js"></script>
-</body>
+  </body>
 </html>
