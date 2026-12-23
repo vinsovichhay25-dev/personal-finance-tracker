@@ -1,18 +1,111 @@
 import sqlite3
+from contextlib import closing
+from datetime import date, datetime
 from pathlib import Path
+from typing import NamedTuple
+
+from analytics.budget import validate_budget_limit, validate_period
+from analytics.category import Category
+from core.money import MoneyInput, to_storage_amount, validate_money
+
+
+def _normalize_positive_id(value: int | str, field_name: str) -> int:
+    if isinstance(value, bool):
+        raise TypeError(f"{field_name} must be a positive integer.")
+
+    if isinstance(value, int):
+        identifier = value
+    elif isinstance(value, str):
+        try:
+            identifier = int(value.strip())
+        except ValueError as error:
+            raise ValueError(f"{field_name} must be a positive integer.") from error
+    else:
+        raise TypeError(f"{field_name} must be a positive integer.")
+
+    if identifier <= 0:
+        raise ValueError(f"{field_name} must be a positive integer.")
+
+    return identifier
+
+
+def _normalize_transaction_date(transaction_date: date | str) -> str:
+    if isinstance(transaction_date, datetime):
+        raise TypeError("Transaction date must be a date, not a datetime.")
+
+    if isinstance(transaction_date, date):
+        return transaction_date.isoformat()
+
+    if not isinstance(transaction_date, str):
+        raise TypeError("Transaction date must be an ISO date string or date.")
+
+    try:
+        parsed_date = date.fromisoformat(transaction_date)
+    except ValueError as error:
+        raise ValueError("Transaction date must use YYYY-MM-DD format.") from error
+
+    if parsed_date.isoformat() != transaction_date:
+        raise ValueError("Transaction date must use YYYY-MM-DD format.")
+
+    return transaction_date
+
+
+def _normalize_transaction_type(transaction_type: str) -> str:
+    if not isinstance(transaction_type, str):
+        raise TypeError("Transaction type must be 'income' or 'expense'.")
+
+    normalized_type = transaction_type.strip().lower()
+    if normalized_type not in {"income", "expense"}:
+        raise ValueError("Transaction type must be 'income' or 'expense'.")
+
+    return normalized_type
+
+
+class _TransactionValues(NamedTuple):
+    amount: float
+    transaction_date: str
+    category_id: int
+    transaction_type: str
+    description: str
+
+
+def _normalize_transaction(
+    amount: MoneyInput,
+    transaction_date: date | str,
+    category_id: int | str,
+    transaction_type: str,
+    description: str | None,
+) -> _TransactionValues:
+    if isinstance(amount, bool):
+        raise TypeError("Transaction amount must be a number.")
+    if description is None:
+        description = ""
+    if not isinstance(description, str):
+        raise TypeError("Transaction description must be a string.")
+
+    return _TransactionValues(
+        to_storage_amount(validate_money(amount, "Transaction amount")),
+        _normalize_transaction_date(transaction_date),
+        _normalize_positive_id(category_id, "Category ID"),
+        _normalize_transaction_type(transaction_type),
+        description.strip(),
+    )
+
 
 class DatabaseManager:
-    def __init__(self, db_path="finance_tracker.db"):
-        self.db_path = db_path 
+    def __init__(self, db_path: str | Path = "finance_tracker.db") -> None:
+        self.db_path = db_path
         self.create_tables()
-    def connect(self):
+
+    def connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.db_path)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
-    def create_tables(self):
+
+    def create_tables(self) -> None:
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
-        with self.connect() as connection:
+        with closing(self.connect()) as connection, connection:
             connection.executescript("""
                 CREATE TABLE IF NOT EXISTS categories (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,9 +116,9 @@ class DatabaseManager:
                 CREATE TABLE IF NOT EXISTS transactions(
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     amount REAL NOT NULL CHECK (amount > 0),
-                    date TEXT NOT NULL,
+                    transaction_date TEXT NOT NULL,
                     category_id INTEGER NOT NULL,
-                    type TEXT NOT NULL 
+                    type TEXT NOT NULL
                         CHECK (type IN ('income', 'expense')),
                     description TEXT DEFAULT '',
                     FOREIGN KEY (category_id) REFERENCES categories(id)
@@ -39,28 +132,167 @@ class DatabaseManager:
                     UNIQUE (category_id, period)
                 );
             """)
-    def add_category(self, name, kind):
-        with self.connect() as connection:
+            columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(transactions)")
+            }
+            if "date" in columns and "transaction_date" not in columns:
+                connection.execute(
+                    "ALTER TABLE transactions RENAME COLUMN date TO transaction_date"
+                )
+
+    def add_category(self, name: str, kind: str) -> int:
+        category = Category(name, kind)
+        with closing(self.connect()) as connection, connection:
             cursor = connection.execute(
                 "INSERT INTO categories (name, kind) VALUES (?, ?)",
-                (name, kind),
+                (category.name, category.kind),
             )
-            return cursor.lastrowid
-    def list_categories(self):
-        with self.connect() as connection:
+        return cursor.lastrowid
+
+    def list_categories(self) -> list[sqlite3.Row]:
+        with closing(self.connect()) as connection, connection:
             return connection.execute(
                 "SELECT id, name, kind FROM categories ORDER BY name"
             ).fetchall()
-    def save_budget(self, category_id, period, limit_amount):
-        limit_amount = float(limit_amount)
 
-        if limit_amount <= 0:
-            raise ValueError(" Butdet limit must be positive.")
+    @staticmethod
+    def _validate_category_type(
+        connection: sqlite3.Connection, category_id: int, expected_kind: str
+    ) -> None:
+        category = connection.execute(
+            "SELECT kind FROM categories WHERE id = ?",
+            (category_id,),
+        ).fetchone()
 
-        if len(period) !=7 or period[4] != "-":
-            raise ValueError(" Period must look like 2026-11.")
+        if category is None:
+            raise ValueError(f"Category {category_id} does not exist.")
+        if category["kind"] != expected_kind:
+            raise ValueError(
+                f"Category {category_id} must be an {expected_kind} category."
+            )
 
-        with self.connect() as connection:
+    def add_transaction(
+        self,
+        amount: MoneyInput,
+        transaction_date: date | str,
+        category_id: int | str,
+        transaction_type: str,
+        description: str | None = "",
+    ) -> int:
+        values = _normalize_transaction(
+            amount, transaction_date, category_id, transaction_type, description
+        )
+        with closing(self.connect()) as connection, connection:
+            self._validate_category_type(
+                connection, values.category_id, values.transaction_type
+            )
+            cursor = connection.execute(
+                """
+                INSERT INTO transactions
+                    (amount, transaction_date, category_id, type, description)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                values,
+            )
+            return cursor.lastrowid
+
+    def get_transaction(self, transaction_id: int | str) -> sqlite3.Row | None:
+        transaction_id = _normalize_positive_id(transaction_id, "Transaction ID")
+
+        with closing(self.connect()) as connection, connection:
+            return connection.execute(
+                "SELECT * FROM transactions WHERE id = ?",
+                (transaction_id,),
+            ).fetchone()
+
+    def list_transactions(
+        self,
+        period: str | None = None,
+        category_id: int | str | None = None,
+        transaction_type: str | None = None,
+    ) -> list[sqlite3.Row]:
+        conditions = []
+        parameters = []
+
+        if period is not None:
+            period = validate_period(period)
+            conditions.append("substr(transaction_date, 1, 7) = ?")
+            parameters.append(period)
+        if category_id is not None:
+            category_id = _normalize_positive_id(category_id, "Category ID")
+            conditions.append("category_id = ?")
+            parameters.append(category_id)
+        if transaction_type is not None:
+            transaction_type = _normalize_transaction_type(transaction_type)
+            conditions.append("type = ?")
+            parameters.append(transaction_type)
+
+        query = "SELECT * FROM transactions"
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+        query += " ORDER BY transaction_date, id"
+
+        with closing(self.connect()) as connection, connection:
+            return connection.execute(query, parameters).fetchall()
+
+    def update_transaction(
+        self,
+        transaction_id: int | str,
+        amount: MoneyInput,
+        transaction_date: date | str,
+        category_id: int | str,
+        transaction_type: str,
+        description: str | None = "",
+    ) -> bool:
+        transaction_id = _normalize_positive_id(transaction_id, "Transaction ID")
+        values = _normalize_transaction(
+            amount, transaction_date, category_id, transaction_type, description
+        )
+        with closing(self.connect()) as connection, connection:
+            existing = connection.execute(
+                "SELECT id FROM transactions WHERE id = ?",
+                (transaction_id,),
+            ).fetchone()
+            if existing is None:
+                return False
+
+            self._validate_category_type(
+                connection, values.category_id, values.transaction_type
+            )
+            connection.execute(
+                """
+                UPDATE transactions
+                SET amount = ?,
+                    transaction_date = ?,
+                    category_id = ?,
+                    type = ?,
+                    description = ?
+                WHERE id = ?
+                """,
+                (*values, transaction_id),
+            )
+            return True
+
+    def delete_transaction(self, transaction_id: int | str) -> bool:
+        transaction_id = _normalize_positive_id(transaction_id, "Transaction ID")
+
+        with closing(self.connect()) as connection, connection:
+            cursor = connection.execute(
+                "DELETE FROM transactions WHERE id = ?",
+                (transaction_id,),
+            )
+            return cursor.rowcount == 1
+
+    def save_budget(
+        self, category_id: int | str, period: str, limit_amount: MoneyInput
+    ) -> None:
+        category_id = _normalize_positive_id(category_id, "Category ID")
+        limit_amount = to_storage_amount(validate_budget_limit(limit_amount))
+        period = validate_period(period)
+
+        with closing(self.connect()) as connection, connection:
+            self._validate_category_type(connection, category_id, "expense")
             connection.execute(
                 """
                 INSERT INTO budgets (category_id, period, limit_amount)
@@ -71,37 +303,21 @@ class DatabaseManager:
                 (category_id, period, limit_amount),
             )
 
+    def list_budgets(self, period: str | None = None) -> list[sqlite3.Row]:
+        query = """
+            SELECT budgets.id,
+                   budgets.category_id,
+                   categories.name AS category_name,
+                   budgets.period,
+                   budgets.limit_amount
+            FROM budgets
+            JOIN categories ON categories.id = budgets.category_id
+        """
+        parameters = []
+        if period is not None:
+            query += " WHERE budgets.period = ?"
+            parameters.append(validate_period(period))
+        query += " ORDER BY budgets.period, categories.name"
 
-
-    def list_budgets(self, period=None):
-        with self.connect() as connection:
-            if period:
-                return connection.execute(
-                    """
-                    SELECT budgets.id,
-                           budgets.category_id,
-                           categories.name AS category_name,
-                           budgets.period,
-                           budgets.limit_amount
-                    FROM budgets
-                    JOIN categories
-                      ON categories.id = budgets.category_id
-                    WHERE budgets.period = ?
-                    ORDER BY categories.name
-                    """,
-                    (period,),
-                ).fetchall()
-
-            return connection.execute(
-                """
-                SELECT budgets.id,
-                       budgets.category_id,
-                       categories.name AS category_name,
-                       budgets.period,
-                       budgets.limit_amount
-                FROM budgets
-                JOIN categories
-                  ON categories.id = budgets.category_id
-                ORDER BY budgets.period, categories.name
-                """
-            ).fetchall()
+        with closing(self.connect()) as connection, connection:
+            return connection.execute(query, parameters).fetchall()

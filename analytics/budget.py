@@ -1,20 +1,47 @@
+from datetime import datetime
+from decimal import Decimal
+
+from core.money import MoneyInput, validate_money
+
+
+def validate_period(period: str) -> str:
+    if not isinstance(period, str) or len(period) != 7 or period[4] != "-":
+        raise ValueError("Period must use YYYY-MM format, such as 2026-11.")
+
+    try:
+        parsed_period = datetime.strptime(period, "%Y-%m")
+    except ValueError as error:
+        raise ValueError(
+            "Period must use a valid YYYY-MM month, such as 2026-11."
+        ) from error
+
+    if parsed_period.strftime("%Y-%m") != period:
+        raise ValueError("Period must use YYYY-MM format, such as 2026-11.")
+
+    return period
+
+
+def validate_budget_limit(limit_amount: MoneyInput) -> Decimal:
+    return validate_money(limit_amount, "Budget limit")
+
+
 class Budget:
-    def __init__(self, category_id, period, limit_amount):
+    def __init__(
+        self, category_id: int, period: str, limit_amount: MoneyInput
+    ) -> None:
+        if (
+            isinstance(category_id, bool)
+            or not isinstance(category_id, int)
+            or category_id <= 0
+        ):
+            raise ValueError("Category ID must be a positive integer.")
+
         self.category_id = category_id
-        self.period = period
-        self.limit_amount = float(limit_amount)
+        self.period = validate_period(period)
+        self.limit_amount = validate_budget_limit(limit_amount)
 
-        if self.category_id <= 0:
-            raise ValueError("Category ID must be positive.")
-
-        if len(self.period) !=7 or self.period[4] != "-":
-            raise ValueError("Period must use YYYY-MM format, such as 2026-11.")
-
-        if self.limit_amount <= 0:
-            raise ValueError("Budget limit must be positive.")
-
-    def check_progress(self, amount_spent):
-        amount_spent = float(amount_spent)
+    def check_progress(self, amount_spent: MoneyInput) -> dict[str, Decimal | bool]:
+        amount_spent = validate_money(amount_spent, "Amount spent", allow_zero=True)
         remaining = self.limit_amount - amount_spent
 
         return {
@@ -22,4 +49,3 @@ class Budget:
             "remaining": remaining,
             "over_budget": amount_spent > self.limit_amount,
         }
-
