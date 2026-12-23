@@ -1,0 +1,337 @@
+<mxfile host="app.diagrams.net" pages="1">
+  <diagram id="UHamW0JQcK9t_9CLo0Fw" name="Personal Finance Tracker">
+    <mxGraphModel page="1" pageWidth="2100" pageHeight="1100" pageScale="1" grid="0" adaptiveColors="none" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t2" parent="1" vertex="1" value="UML     /     SELECTED CLASS MEMBERS" style="text;fillColor=none;strokeColor=none;fontFamily=Helvetica;fontSize=15;fontStyle=1;fontColor=#457B9D;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="50" y="24.75" width="1000" height="22.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" parent="1" vertex="1" value="Personal Finance Tracker" style="text;fillColor=none;strokeColor=none;fontFamily=Helvetica;fontSize=34;fontStyle=1;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="50" y="57.5" width="1000" height="51.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t4" parent="1" vertex="1" value="9 CLASSES" style="text;fillColor=none;strokeColor=none;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#457B9D;align=center;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="1910" y="63.75" width="140" height="28.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t5" parent="1" vertex="1" value="+  Public member       #  Internal member       Hollow diamond  Aggregation       Solid arrow  Association       Hollow triangle  Inheritance       Dashed arrow  Dependency       Properties use backing fields." style="text;fillColor=none;strokeColor=none;fontFamily=Helvetica;fontSize=16;fontStyle=0;fontColor=#457B9D;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="50" y="1047.0" width="1960" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="User" parent="1" vertex="1" value="User" style="swimlane;startSize=44;collapsible=0;align=center;verticalAlign=top;spacingTop=9;fontStyle=1;fontSize=19;fontFamily=Helvetica;fillColor=#A8DADC;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;html=1;rounded=0;">
+          <mxGeometry x="50" y="135" width="640" height="370" as="geometry" />
+        </mxCell>
+        <mxCell id="r7" parent="User" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="43" width="640" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t8" parent="User" vertex="1" value="+ default_username: str {class}" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="54.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t9" parent="User" vertex="1" value="# _username: str" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="76.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t10" parent="User" vertex="1" value="# _transactions: list[Transaction]" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="98.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="r11" parent="User" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="129" width="640" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t12" parent="User" vertex="1" value="+ __init__(username)" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="140.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t13" parent="User" vertex="1" value="+ add_transaction(transaction): None" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="162.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t14" parent="User" vertex="1" value="+ remove_transaction(transaction): None" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="184.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t15" parent="User" vertex="1" value="+ get_transactions(): list[Transaction]" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="206.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t16" parent="User" vertex="1" value="# _totals(): tuple[Decimal, Decimal]" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="228.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t17" parent="User" vertex="1" value="+ get_total_income(): Decimal" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="250.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t18" parent="User" vertex="1" value="+ get_total_expenses(): Decimal" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="272.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t19" parent="User" vertex="1" value="+ get_balance(): Decimal" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="294.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t20" parent="User" vertex="1" value="+ get_default_username(): str {classmethod}" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="316.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t21" parent="User" vertex="1" value="+ is_valid_username(username): bool {staticmethod}" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="338.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="Transaction" parent="1" vertex="1" value="Transaction  {abstract}" style="swimlane;startSize=44;collapsible=0;align=center;verticalAlign=top;spacingTop=9;fontStyle=1;fontSize=19;fontFamily=Helvetica;fillColor=#A8DADC;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;html=1;rounded=0;">
+          <mxGeometry x="50" y="595" width="640" height="282" as="geometry" />
+        </mxCell>
+        <mxCell id="r23" parent="Transaction" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="43" width="640" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t24" parent="Transaction" vertex="1" value="# _amount: Decimal" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="54.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t25" parent="Transaction" vertex="1" value="# _category_id: int" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="76.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t26" parent="Transaction" vertex="1" value="# _description: str" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="98.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t27" parent="Transaction" vertex="1" value="# _transaction_date: date" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="120.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="r28" parent="Transaction" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="151" width="640" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t29" parent="Transaction" vertex="1" value="+ __init__(amount, category_id, description, transaction_date)" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="162.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t30" parent="Transaction" vertex="1" value="+ __str__(): str" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="184.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t31" parent="Transaction" vertex="1" value="+ to_dict(): dict" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="206.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t32" parent="Transaction" vertex="1" value="+ get_type(): str {abstract}" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="228.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t32signed" parent="Transaction" vertex="1" value="+ get_signed_amount(): Decimal {abstract}" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="250.5" width="616" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="Income" parent="1" vertex="1" value="Income" style="swimlane;startSize=44;collapsible=0;align=center;verticalAlign=top;spacingTop=9;fontStyle=1;fontSize=19;fontFamily=Helvetica;fillColor=#A8DADC;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;html=1;rounded=0;">
+          <mxGeometry x="50" y="930" width="295" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="r34" parent="Income" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="43" width="295" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t35" parent="Income" vertex="1" value="+ get_type(): str" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="54.5" width="271" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t35signed" parent="Income" vertex="1" value="+ get_signed_amount(): Decimal" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="76.5" width="271" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="Expense" parent="1" vertex="1" value="Expense" style="swimlane;startSize=44;collapsible=0;align=center;verticalAlign=top;spacingTop=9;fontStyle=1;fontSize=19;fontFamily=Helvetica;fillColor=#A8DADC;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;html=1;rounded=0;">
+          <mxGeometry x="395" y="930" width="295" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="r37" parent="Expense" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="43" width="295" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t38" parent="Expense" vertex="1" value="+ get_type(): str" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="54.5" width="271" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t38signed" parent="Expense" vertex="1" value="+ get_signed_amount(): Decimal" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="76.5" width="271" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="Budget" parent="1" vertex="1" value="Budget" style="swimlane;startSize=44;collapsible=0;align=center;verticalAlign=top;spacingTop=9;fontStyle=1;fontSize=19;fontFamily=Helvetica;fillColor=#D0E9E1;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;html=1;rounded=0;">
+          <mxGeometry x="820" y="135" width="420" height="258" as="geometry" />
+        </mxCell>
+        <mxCell id="r40" parent="Budget" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="43" width="420" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t41" parent="Budget" vertex="1" value="# _category_id: int" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="54.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t42" parent="Budget" vertex="1" value="# _period: str" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="76.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t43" parent="Budget" vertex="1" value="# _limit_amount: Decimal" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="98.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="r44" parent="Budget" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="129" width="420" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t45" parent="Budget" vertex="1" value="+ __init__(category_id, period," style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="140.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t46" parent="Budget" vertex="1" value="    limit_amount)" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="162.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t47" parent="Budget" vertex="1" value="+ check_progress(amount_spent): dict" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="184.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="r48" parent="Budget" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="215" width="420" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t49" parent="Budget" vertex="1" value="Validated properties protect the monthly limit." style="text;fillColor=none;strokeColor=none;fontFamily=Helvetica;fontSize=14;fontStyle=0;fontColor=#457B9D;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="226.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="Category" parent="1" vertex="1" value="Category" style="swimlane;startSize=44;collapsible=0;align=center;verticalAlign=top;spacingTop=9;fontStyle=1;fontSize=19;fontFamily=Helvetica;fillColor=#D0E9E1;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;html=1;rounded=0;">
+          <mxGeometry x="820" y="595" width="420" height="214" as="geometry" />
+        </mxCell>
+        <mxCell id="r51" parent="Category" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="43" width="420" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t52" parent="Category" vertex="1" value="# _name: str" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="54.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t53" parent="Category" vertex="1" value="# _kind: str" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="76.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="r54" parent="Category" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="107" width="420" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t55" parent="Category" vertex="1" value="+ __init__(name, kind)" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="118.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t56" parent="Category" vertex="1" value="+ __str__(): str" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="140.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="r57" parent="Category" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="171" width="420" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t58" parent="Category" vertex="1" value="Validates the name and kind on every edit." style="text;fillColor=none;strokeColor=none;fontFamily=Helvetica;fontSize=14;fontStyle=0;fontColor=#457B9D;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="182.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="Report" parent="1" vertex="1" value="Report" style="swimlane;startSize=44;collapsible=0;align=center;verticalAlign=top;spacingTop=9;fontStyle=1;fontSize=19;fontFamily=Helvetica;fillColor=#D0E9E1;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;html=1;rounded=0;">
+          <mxGeometry x="820" y="865" width="420" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="r60" parent="Report" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="43" width="420" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t61" parent="Report" vertex="1" value="+ monthly_summary(transactions," style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="54.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t62" parent="Report" vertex="1" value="    period): dict" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="76.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="r63" parent="Report" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="107" width="420" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t64" parent="Report" vertex="1" value="Uses signed amounts to calculate monthly totals." style="text;fillColor=none;strokeColor=none;fontFamily=Helvetica;fontSize=14;fontStyle=0;fontColor=#457B9D;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="118.5" width="396" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="JSONHandler" parent="1" vertex="1" value="JSONHandler" style="swimlane;startSize=44;collapsible=0;align=center;verticalAlign=top;spacingTop=9;fontStyle=1;fontSize=19;fontFamily=Helvetica;fillColor=#DDEBF7;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;html=1;rounded=0;">
+          <mxGeometry x="1360" y="135" width="690" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="r66" parent="JSONHandler" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="43" width="690" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t67" parent="JSONHandler" vertex="1" value="+ database_manager: DatabaseManager" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="54.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="r68" parent="JSONHandler" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="85" width="690" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t69" parent="JSONHandler" vertex="1" value="+ __init__(database_manager)" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="96.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t70" parent="JSONHandler" vertex="1" value="+ backup_data(): dict" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="118.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t71" parent="JSONHandler" vertex="1" value="+ export_to_json(file_path): Path" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="140.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t72" parent="JSONHandler" vertex="1" value="+ restore_from_json(file_path): dict" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="162.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t73" parent="JSONHandler" vertex="1" value="+ restore_data(backup): dict" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="184.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t74" parent="JSONHandler" vertex="1" value="# _validate_backup(backup): tuple {staticmethod}" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="206.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="r75" parent="JSONHandler" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="237" width="690" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t76" parent="JSONHandler" vertex="1" value="Validates backups before replacing stored records." style="text;fillColor=none;strokeColor=none;fontFamily=Helvetica;fontSize=14;fontStyle=0;fontColor=#457B9D;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="248.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="DatabaseManager" parent="1" vertex="1" value="DatabaseManager" style="swimlane;startSize=44;collapsible=0;align=center;verticalAlign=top;spacingTop=9;fontStyle=1;fontSize=19;fontFamily=Helvetica;fillColor=#DDEBF7;swimlaneFillColor=#FFFFFF;strokeColor=#457B9D;fontColor=#1D3557;strokeWidth=1.5;html=1;rounded=0;">
+          <mxGeometry x="1360" y="490" width="690" height="524" as="geometry" />
+        </mxCell>
+        <mxCell id="r78" parent="DatabaseManager" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="43" width="690" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t79" parent="DatabaseManager" vertex="1" value="+ db_path: str | Path" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="54.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="r80" parent="DatabaseManager" vertex="1" value="" style="line;strokeColor=#457B9D;html=1;rounded=0;">
+          <mxGeometry x="0" y="85" width="690" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="t81" parent="DatabaseManager" vertex="1" value="+ __init__(db_path)" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="96.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t82" parent="DatabaseManager" vertex="1" value="+ connect(): sqlite3.Connection" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="118.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t83" parent="DatabaseManager" vertex="1" value="+ create_tables(): None" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="140.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t84" parent="DatabaseManager" vertex="1" value="+ add_category(name, kind): int" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="162.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t85" parent="DatabaseManager" vertex="1" value="+ list_categories(): list[sqlite3.Row]" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="184.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t86" parent="DatabaseManager" vertex="1" value="+ add_starter_categories(): None" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="206.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t87" parent="DatabaseManager" vertex="1" value="+ add_entry(entry: Transaction): int" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="228.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t88" parent="DatabaseManager" vertex="1" value="+ update_entry(transaction_id, entry: Transaction): bool" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="250.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t89" parent="DatabaseManager" vertex="1" value="+ add_transaction(amount, transaction_date, category_id," style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="272.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t90" parent="DatabaseManager" vertex="1" value="    transaction_type, description): int" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="294.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t91" parent="DatabaseManager" vertex="1" value="+ get_transaction(transaction_id): sqlite3.Row | None" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="316.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t92" parent="DatabaseManager" vertex="1" value="+ list_transactions(period, category_id," style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="338.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t93" parent="DatabaseManager" vertex="1" value="    transaction_type): list[sqlite3.Row]" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="360.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t94" parent="DatabaseManager" vertex="1" value="+ update_transaction(transaction_id, amount, transaction_date," style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="382.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t95" parent="DatabaseManager" vertex="1" value="    category_id, transaction_type, description): bool" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="404.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t96" parent="DatabaseManager" vertex="1" value="+ delete_transaction(transaction_id): bool" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="426.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t97" parent="DatabaseManager" vertex="1" value="+ save_budget(category_id, period, limit_amount): None" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="448.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t98" parent="DatabaseManager" vertex="1" value="+ delete_budget(budget_id): bool" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="470.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="t99" parent="DatabaseManager" vertex="1" value="+ list_budgets(period): list[sqlite3.Row]" style="text;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=14;fontStyle=0;fontColor=#1D3557;align=left;verticalAlign=middle;html=1;rounded=0;">
+          <mxGeometry x="14" y="492.5" width="666" height="21.0" as="geometry" />
+        </mxCell>
+        <mxCell id="User-Transaction" parent="1" edge="1" source="User" target="Transaction" value="0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;fontSize=15;fontColor=#1D3557;labelBackgroundColor=#FFFFFF;dashed=0;endArrow=open;endSize=12;endFill=0;startArrow=diamond;startFill=0;startSize=14;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Income-Transaction" parent="1" edge="1" source="Income" target="Transaction" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;fontSize=15;fontColor=#1D3557;labelBackgroundColor=#FFFFFF;dashed=0;endArrow=block;endSize=12;endFill=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Expense-Transaction" parent="1" edge="1" source="Expense" target="Transaction" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;fontSize=15;fontColor=#1D3557;labelBackgroundColor=#FFFFFF;dashed=0;endArrow=block;endSize=12;endFill=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Transaction-Category" parent="1" edge="1" source="Transaction" target="Category" value="0..* to 1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;fontSize=15;fontColor=#1D3557;labelBackgroundColor=#FFFFFF;dashed=0;endArrow=open;endSize=12;endFill=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Budget-Category" parent="1" edge="1" source="Budget" target="Category" value="0..* to 1 expense category" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;fontSize=15;fontColor=#1D3557;labelBackgroundColor=#FFFFFF;dashed=0;endArrow=open;endSize=12;endFill=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="JSONHandler-DatabaseManager" parent="1" edge="1" source="JSONHandler" target="DatabaseManager" value="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;fontSize=15;fontColor=#1D3557;labelBackgroundColor=#FFFFFF;dashed=0;endArrow=open;endSize=12;endFill=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="DatabaseManager-Category" parent="1" edge="1" source="DatabaseManager" target="Category" value="validates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;fontSize=15;fontColor=#1D3557;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=open;endSize=12;endFill=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Report-Transaction" parent="1" edge="1" source="Report" target="Transaction" value="summarizes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.6;strokeColor=#457B9D;fontSize=15;fontColor=#1D3557;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=open;endSize=12;endFill=0;exitX=0;exitY=0.2;entryX=1;entryY=0.94;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

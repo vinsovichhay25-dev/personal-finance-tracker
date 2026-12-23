@@ -14,7 +14,14 @@ __pycache__/
 
 # Database files
 *.db
+*.db-journal
+*.db-shm
+*.db-wal
 *.sqlite3
+
+# Local financial backups
+finance_backup.json
+finance-????-??-??*.json
 
 # Temporary files
 *.log
